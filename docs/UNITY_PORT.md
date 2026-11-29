@@ -99,7 +99,7 @@ in specific, known places; each gets a helper in `Skyrunner.Sim.Gd` and a unit t
 
 | GDScript | C# trap | Rule in the port |
 |---|---|---|
-| `float` is 64-bit; `Vector2/3` components are **32-bit** (`real_t`) | `System.Numerics.Vector2` is float32 too, but its methods differ | A `GVec2`/`GVec3` struct in float32 with Godot's exact formulas (`distance_to`, `normalized`, `lerp`, `angle`, `rotated`) |
+| `float` is 64-bit; `Vector2/3` components are **32-bit** (`real_t`) | `System.Numerics.Vector2` is float32 too, but its methods differ | `GVec2`/`GVec3` in float32 with the engine's own formulas and order of operations (`length`, `distance_to`, `normalized`, `dot`, `cross`, `lerp`, `move_toward`, `limit_length`, `clamp`), bit for bit; `angle`, `rotated` and the like call the platform's `sinf`/`atan2f` and wait until the sim needs them |
 | `round()` rounds half away from zero (111 calls in the sim); it is the C library's, so the Windows build (MinGW) and Linux (glibc) disagree just below a half | `Math.Round` defaults to banker's rounding | `Gd.Round`, written out as C's exact round (Linux, what parity runs on) |
 | `Dictionary` keeps insertion order (870 `.get("...")` reads in the sim) | `Dictionary<,>` order is unspecified | An insertion-ordered dictionary everywhere a GDScript `Dictionary` is iterated or saved |
 | `sort_custom` is Godot's introsort: unstable, its own tie order | `List.Sort` is also unstable, but ties fall differently | Port Godot's `SortArray` algorithm verbatim, or prove each comparator is total |
@@ -108,7 +108,7 @@ in specific, known places; each gets a helper in `Skyrunner.Sim.Gd` and a unit t
 | `int(x)` truncates, and an out-of-range float is `INT64_MIN` on x86; `%` on negative ints follows C; `posmod`, `fposmod`, `wrapf`; `clampf` with lo > hi | casts and `%` match, but .NET 9 saturates out-of-range casts, there is no posmod, and `Math.Clamp` throws when lo > hi | `Gd.Int`, `Gd.Posmod`, `Gd.Fposmod`, `Gd.Wrapf`, `Gd.Clampf`, tested at the edges |
 | `sin`, `cos`, `atan2`, `exp`, `pow` call the platform's C library | .NET calls the C runtime too: identical on the same OS, not guaranteed across OSes | Parity is checked on Linux CI (as now); cross-OS multiplayer keeps the host authoritative, as it already is |
 | `String.hash()` and `hash(String)` (djb2) seed the map layout's parcels (`costa_brava_plan.gd`), the races and a few streams | `string.GetHashCode()` is randomised per process | `Gd.Hash`, over code points |
-| `RandomNumberGenerator` (PCG32 with Godot's seeding) draws the map layout's parcels | no equivalent | Port it as its own stream class, tested against values printed by Godot |
+| `RandomNumberGenerator` (PCG32 with Godot's seeding) draws the map layout's parcels | no equivalent | `GdRng`, its own stream class (`randf` and `randf_range` are float32), bit for bit with the engine |
 | `JSON.stringify` number output | a different algorithm | Saves get a matching writer |
 
 **The differential trace harness (built first, phase 0).** A Godot tool (`tools/trace_export.gd`) runs a scenario
@@ -242,8 +242,8 @@ batch builds; screenshots need a real GPU).
 2. `tools/trace_export.gd`: per-tick system hashes and periodic full states from a scripted Godot run.
 3. **Done.** `sim-cs/` with the solution, `Skyrunner.Sim`, `Skyrunner.Sim.Tests`, and a CI lane running `dotnet test`.
 4. **Started.** `PyRandom`, `NpRandom` and the scalar `Gd` semantics (rounding, wrapping, `int()`, float formatting and
-   parsing, `String.hash`) are in C#, proved against `tests/fixtures/gd_semantics.json`, a table the engine prints
-   (`tools/export_gd_semantics.gd`). Next: `GVec2`/`GVec3`, `RandomNumberGenerator`, `BigNat`/`PyMath`, the
-   insertion-ordered dictionary and `sort_custom`.
+   parsing, `String.hash`), `GVec2`/`GVec3` and `RandomNumberGenerator` (`GdRng`) are in C#, proved against
+   `tests/fixtures/gd_semantics.json`, a table the engine prints (`tools/export_gd_semantics.gd`). Next:
+   `Vector2i`, `Rect2`, `BigNat`/`PyMath`, the insertion-ordered dictionary and `sort_custom`.
 5. On the owner's PC: create the Unity project at the pinned LTS with URP, and start the phase 1 graphics slice. The
    .NET 10 SDK and Unity Hub are installed there (D-112).

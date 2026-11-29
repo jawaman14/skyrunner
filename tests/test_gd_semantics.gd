@@ -48,5 +48,6 @@ func test_the_table_covers_every_operation_the_port_checks() -> void:
 		ops[c[0]] = true
 	for op in ["round", "snappedf", "snappedi", "posmod", "fposmod", "fmod", "wrapf", "wrapi", "int", "lerpf", "clampf",
 			"is_equal_approx", "is_zero_approx", "str", "format", "format_int", "format_str", "format_multi", "to_float",
-			"json_float", "string_hash", "hash"]:
+			"json_float", "string_hash", "hash", "v2_length", "v2_distance_to", "v2_normalized", "v2_move_toward", "v3_length",
+			"v3_cross", "v3_lerp", "rng_seq"]:
 		check(ops.has(op), "no %s cases" % op)

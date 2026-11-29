@@ -64,17 +64,65 @@ const MULTI := [["%s: %d / %.1f%%", ["HAR", 3, 2.25]], ["%s|%s|%s", [true, false
 const CLAMPF := [[5.0, 0.0, 10.0], [-1.0, 0.0, 10.0], [11.0, 0.0, 10.0], [5.0, 10.0, 0.0], [-0.0, 0.0, 1.0]]
 ## String.hash() seeds the map layout's parcels (costa_brava_plan.gd) and a few sim streams; hash(String) the races.
 const HASH := ["", "a", "abc", "port/0/0/0/0", "car-HAR", "air-QRY", "Ñandú", "日本", "🙂x", "a long id, with spaces and 123"]
+## Vector2 and Vector3 hold float32 components (real_t): a double is rounded on the way in, and every operation runs in
+## float32. Only the operations the sim calls, all exact IEEE arithmetic and sqrt (no sin, cos or atan2, which are the
+## platform's). The pairs are each vector with the next.
+const V2 := [[0.1, 0.2], [3.0, 4.0], [-1.5, 2.25], [0.001, -7.77], [123456.789, -0.001], [0.0, 0.0], [16000.0, -16000.0],
+	[1e-20, 1e-20], [0.3, 0.3], [-22627.4, 0.7]]
+const V3 := [[0.1, 0.2, 0.3], [1.0, 2.0, 2.0], [-1.5, 2.25, -3.125], [16000.0, 120.5, -16000.0], [0.0, 0.0, 0.0],
+	[0.001, -0.001, 7.77], [1e-20, 0.0, 1e-20]]
+## RandomNumberGenerator (PCG32), which draws the map layout's parcels, seeded as costa_brava_plan.gd does with a hash.
+const RNG_SEEDS := [0, 1, 42, 12345, -1, 9223372036854775807, 1804151494, 1112201459]
 
 
 func _initialize() -> void:
 	var t := table()
+	var out := text(t)
+	var kept := 0
+	if OS.get_name() != "Linux" and FileAccess.file_exists(OUT):
+		# the float-printing cases must stay Linux's: keep the committed line for each one that is already there
+		var res := keep_linux_printf(out, FileAccess.get_file_as_string(OUT).replace("\r\n", "\n"))
+		out = res[0]
+		kept = res[1]
 	var f := FileAccess.open(OUT, FileAccess.WRITE)
-	f.store_string(text(t))
+	f.store_string(out)
 	f.close()
 	print("gd_semantics: wrote %d cases to %s" % [(t.cases as Array).size(), OUT])
 	if OS.get_name() != "Linux":
-		print("gd_semantics: on %s the %s cases are this platform's printf, not Linux's: don't commit them" % [OS.get_name(), PRINTF_OPS])
+		print("gd_semantics: on %s, kept the committed Linux line for %d %s cases; any new ones are this platform's printf, so fill them from a Linux run before committing" % [OS.get_name(), kept, PRINTF_OPS])
 	quit()
+
+
+## The key of a case line: everything before its result ("[op,[args],").
+static func _key(line: String) -> String:
+	var t := line.strip_edges().trim_suffix(",")
+	var depth := 0
+	for i in t.length():
+		var c := t[i]
+		if c == "[":
+			depth += 1
+		elif c == "]":
+			depth -= 1
+			if depth == 1:
+				return t.substr(0, i + 1)
+	return t
+
+
+## [text, count]: new_text with each PRINTF_OPS line replaced by old_text's line for the same case, where it has one.
+static func keep_linux_printf(new_text: String, old_text: String) -> Array:
+	var old := {}
+	for line in old_text.split("\n"):
+		old[_key(line)] = line
+	var lines := new_text.split("\n")
+	var kept := 0
+	for i in lines.size():
+		var t := lines[i].strip_edges()
+		for op: String in PRINTF_OPS:
+			if t.begins_with("[\"%s\"," % op) and old.has(_key(lines[i])):
+				var comma := lines[i].ends_with(",")
+				lines[i] = (old[_key(lines[i])] as String).trim_suffix(",") + ("," if comma else "")
+				kept += 1
+	return ["\n".join(lines), kept]
 
 
 ## The committed file's exact text: one case a line, so a diff shows which case moved.
@@ -162,4 +210,78 @@ static func table() -> Dictionary:
 	for s: String in HASH:
 		cases.append(["string_hash", [s], s.hash()])
 		cases.append(["hash", [s], hash(s)])
+	_vector_cases(cases)
+	for seed_: int in RNG_SEEDS:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_
+		var seq: Array = []
+		for i in 4:
+			seq.append(["f", bits(rng.randf())])
+		for r: Array in [[20, 24], [14, 20], [0.7, 1.0], [-3.5, 3.5]]:
+			seq.append(["f", bits(rng.randf_range(r[0], r[1]))])
+		seq.append(["i", rng.randi()])
+		seq.append(["i", rng.randi()])
+		for r: Array in [[0, 9], [0, 9], [-5, 5], [3, 3], [10, 1], [-2147483648, 2147483647], [0, 1]]:
+			seq.append(["i", rng.randi_range(r[0], r[1])])
+		seq.append(["f", bits(rng.randf())])
+		cases.append(["rng_seq", [seed_], seq])
 	return {"engine": Engine.get_version_info().string, "cases": cases}
+
+
+static func _v2(v: Vector2) -> Array:
+	return [bits(v.x), bits(v.y)]
+
+
+static func _v3(v: Vector3) -> Array:
+	return [bits(v.x), bits(v.y), bits(v.z)]
+
+
+static func _vector_cases(cases: Array) -> void:
+	var lo := Vector2(-1, -1)
+	var hi := Vector2(1, 1)
+	for i in V2.size():
+		var p: Array = V2[i]
+		var q: Array = V2[(i + 1) % V2.size()]
+		var a := Vector2(p[0], p[1])
+		var b := Vector2(q[0], q[1])
+		var ab := _fbits([p[0], p[1], q[0], q[1]])
+		cases.append(["v2_xy", _fbits(p), _v2(a)])
+		cases.append(["v2_length", _fbits(p), bits(a.length())])
+		cases.append(["v2_length_squared", _fbits(p), bits(a.length_squared())])
+		cases.append(["v2_normalized", _fbits(p), _v2(a.normalized())])
+		cases.append(["v2_abs", _fbits(p), _v2(a.abs())])
+		cases.append(["v2_orthogonal", _fbits(p), _v2(a.orthogonal())])
+		for s: float in [2.5, 0.1, -3.0]:
+			cases.append(["v2_mul_s", _fbits([p[0], p[1], s]), _v2(a * s)])
+			cases.append(["v2_div_s", _fbits([p[0], p[1], s]), _v2(a / s)])
+		cases.append(["v2_limit_length", _fbits([p[0], p[1], 1.0]), _v2(a.limit_length(1.0))])
+		cases.append(["v2_clamp", _fbits([p[0], p[1], lo.x, lo.y, hi.x, hi.y]), _v2(a.clamp(lo, hi))])
+		cases.append(["v2_add", ab, _v2(a + b)])
+		cases.append(["v2_sub", ab, _v2(a - b)])
+		cases.append(["v2_mul", ab, _v2(a * b)])
+		cases.append(["v2_dot", ab, bits(a.dot(b))])
+		cases.append(["v2_cross", ab, bits(a.cross(b))])
+		cases.append(["v2_distance_to", ab, bits(a.distance_to(b))])
+		cases.append(["v2_distance_squared_to", ab, bits(a.distance_squared_to(b))])
+		cases.append(["v2_lerp", ab + _fbits([0.3]), _v2(a.lerp(b, 0.3))])
+		cases.append(["v2_move_toward", ab + _fbits([0.5]), _v2(a.move_toward(b, 0.5))])
+		cases.append(["v2_move_toward", ab + _fbits([1e9]), _v2(a.move_toward(b, 1e9))])
+	for i in V3.size():
+		var p: Array = V3[i]
+		var q: Array = V3[(i + 1) % V3.size()]
+		var a := Vector3(p[0], p[1], p[2])
+		var b := Vector3(q[0], q[1], q[2])
+		var ab := _fbits([p[0], p[1], p[2], q[0], q[1], q[2]])
+		cases.append(["v3_xyz", _fbits(p), _v3(a)])
+		cases.append(["v3_length", _fbits(p), bits(a.length())])
+		cases.append(["v3_length_squared", _fbits(p), bits(a.length_squared())])
+		cases.append(["v3_normalized", _fbits(p), _v3(a.normalized())])
+		for s: float in [2.5, 0.1]:
+			cases.append(["v3_mul_s", _fbits([p[0], p[1], p[2], s]), _v3(a * s)])
+			cases.append(["v3_div_s", _fbits([p[0], p[1], p[2], s]), _v3(a / s)])
+		cases.append(["v3_add", ab, _v3(a + b)])
+		cases.append(["v3_sub", ab, _v3(a - b)])
+		cases.append(["v3_dot", ab, bits(a.dot(b))])
+		cases.append(["v3_cross", ab, _v3(a.cross(b))])
+		cases.append(["v3_distance_to", ab, bits(a.distance_to(b))])
+		cases.append(["v3_lerp", ab + _fbits([0.3]), _v3(a.lerp(b, 0.3))])

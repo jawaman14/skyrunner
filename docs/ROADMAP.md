@@ -411,9 +411,10 @@ presentation is rebuilt in Unity's URP; a graphics slice with an owner gate come
   Its run on the owner's PC (RX 9070 XT, 29 November): every camera stop under 3.5 ms a frame at p95 on high, the sim
   2.8 ms a tick at p95; no performance wall, so the port is for the look alone.
 - **Phase 0 (D-112, the owner's order: the C# base, then the graphics slice):** `sim-cs/` with a `dotnet test` CI lane;
-  `PyRandom`, `NpRandom` and the scalar Godot semantics in C#, proved against a table the engine prints
-  (`tests/fixtures/gd_semantics.json`). Next: the vector types, `RandomNumberGenerator`, `PyMath`, the Godot trace
-  exporter, and the Unity project at the pinned LTS on the owner's PC (.NET SDK and Unity Hub installed there).
+  `PyRandom`, `NpRandom`, the scalar Godot semantics, the float32 vectors and `RandomNumberGenerator` in C#, proved
+  against a table the engine prints (`tests/fixtures/gd_semantics.json`). Next: `Vector2i`, `Rect2`, `PyMath`,
+  the Godot trace exporter, and the Unity project at the pinned LTS on the owner's PC (.NET SDK and Unity Hub
+  installed there).
 - **While it runs:** the Godot sim takes no new mechanics once phase 3 starts, and Godot gets no more graphics work.
 
 ## Human release gates and owner decisions (#326)
