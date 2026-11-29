@@ -15,8 +15,8 @@ extends SceneTree
 ## [operation, arguments, result]; the operation fixes the argument types (see the C# reader).
 
 const OUT := "res://tests/fixtures/gd_semantics.json"
-## The operations whose answer is the platform C library's printf (see above).
-const PRINTF_OPS := ["str", "format", "format_multi"]
+## The operations whose answer is the platform C library's printf (see above). JSON.stringify prints floats the same way.
+const PRINTF_OPS := ["str", "format", "format_multi", "json_stringify_f", "json_roundtrip"]
 
 ## Only values every platform's round() agrees on. Godot calls the C library's round, and they differ just below a
 ## half: on Linux (glibc, what CI runs) round(0.49999999999999994) is 0, on the official Windows build (MinGW, which
@@ -73,6 +73,54 @@ const V3 := [[0.1, 0.2, 0.3], [1.0, 2.0, 2.0], [-1.5, 2.25, -3.125], [16000.0, 1
 	[0.001, -0.001, 7.77], [1e-20, 0.0, 1e-20]]
 ## RandomNumberGenerator (PCG32), which draws the map layout's parcels, seeded as costa_brava_plan.gd does with a hash.
 const RNG_SEEDS := [0, 1, 42, 12345, -1, 9223372036854775807, 1804151494, 1112201459]
+
+## Array.sort_custom is Godot's introsort (SortArray): unstable, with a tie order of its own, and many of the sim's 21
+## comparators compare one key that ties (a.skill > b.skill, a.loyalty > b.loyalty). Each case sorts the integers
+## 0..n-1, laid out in a pattern, by the key v % m, so the tie order shows in the result. Sizes cross the insertion
+## sort threshold (16) and the introsort recursion.
+const SORT_SIZES := [0, 1, 2, 3, 5, 8, 15, 16, 17, 24, 32, 33, 64, 100, 257]
+const SORT_PATTERNS := ["random", "sorted", "reversed", "organ"]
+const SORT_MODS := [3, 10]
+## Array.sort() (Variant's <, through the same introsort): the sim sorts ids, names and keys. Values that are equal but
+## not the same (1 and 1.0, 0.0 and -0.0) keep an order of their own; strings compare by code point, not UTF-16 unit.
+## StringNames are left out: their < compares the interned pointers, not the text, so an array holding them sorts by
+## where they happen to sit in memory (a mixed StringName/String array came out as &"c", &"a", &"b", "a", ...).
+const SORTS := [
+	[5, 3, 9, 3, -1, 0, 7, -1, 2],
+	[0.5, -0.0, 0.0, -1.5, 0.0, -0.0, 1e300, -1e300, 2.5, INF, -INF],
+	[2, 1.0, 1, 0.5, 2.0, 1, 1.0, 0, -0.0, 0.0],
+	["b", "a", "B", "A", "", "ab", "aB", "é", "e", "z", "Ñ", "N", "🙂", "～", "10", "9", "1", "a"],
+]
+## Dictionary keeps insertion order, and which keys are the same key (1 and 1.0? "a" and &"a"? 0.0 and -0.0? NaN?)
+## decides what a run of writes leaves. Each case is [op, key, value] steps and the dictionary they leave, in order.
+const DICT_SEQS := [
+	[["set", "b", 1], ["set", "a", 2], ["set", "c", 3], ["erase", "a", null], ["set", "a", 4], ["set", "b", 5]],
+	[["set", 1, "i"], ["set", 1.0, "f"], ["set", "1", "s"], ["set", &"1", "sn"], ["set", true, "b"]],
+	[["set", 0.0, "z"], ["set", -0.0, "nz"], ["set", NAN, "n1"], ["set", NAN, "n2"]],
+	[["set", Vector2i(1, 2), "a"], ["set", Vector2i(2, 1), "b"], ["set", Vector2(1, 2), "c"], ["set", Vector2i(1, 2), "d"]],
+	[["set", "x", 1], ["set", "y", 2], ["merge", {"z": 3, "x": 9}, false]],
+	[["set", "x", 1], ["set", "y", 2], ["merge", {"z": 3, "x": 9}, true]],
+	[["set", "k1", 1], ["set", "k2", 2], ["clear", null, null], ["set", "k2", 3], ["set", "k1", 4]],
+	[["set", &"a", 1], ["set", "a", 2], ["set", "b", 3], ["set", &"b", 4]],
+]
+## Rect2 (float32, like Vector2): the road network's segment bounds, the districts' outlines, the corridor tests. The
+## pairs are each rect with the next. Rects with a negative size get only the methods that don't check for one (the
+## others print an error in a debug build).
+const R2 := [[0.0, 0.0, 10.0, 10.0], [5.0, 5.0, 10.0, 10.0], [10.0, 0.0, 5.0, 5.0], [-4400.0, -10800.0, 1600.0, 1500.0],
+	[0.1, 0.2, 0.3, 0.4], [3.0, 4.0, -2.0, -1.0], [0.0, 0.0, 0.0, 0.0], [0.001, -7.77, 123456.789, 0.001]]
+## Vector2i holds 32-bit ints: a GDScript int is cut to its low 32 bits on the way in. The sim keys grids by it.
+const V2I := [[0, 0], [1, -1], [2147483647, -2147483648], [2147483648, -2147483649], [4294967301, -4294967301],
+	[9223372036854775807, -9223372036854775807 - 1]]
+## JSON as the saves read and write it (session_state.gd; save_vars.gd's through_json is JSON.parse_string(JSON.stringify(d))).
+const JSON_TEXTS := ["1", "1.0", "-0", "-0.0", "1e3", "1E-2", "0.1", "2.675", "9007199254740993", "123456789012345678901",
+	"-1", "[1, 2.5, -3, 1e2]", "{\"b\": 1, \"a\": [true, false, null], \"c\": {\"z\": 0, \"y\": \"s\"}}",
+	"\"\\u00e9\\n\\t\\\"\\\\/\"", "\"\\ud83d\\ude00\"", "\"🙂\"", "  [ ]  ", "{}", "{\"a\": 1, \"a\": 2, \"b\": 3}", "true", "null"]
+## Values without floats, whose text is the same on every platform. Floats go through printf (json_stringify_f).
+const JSON_VALUES := [0, -1, 9223372036854775807, -9223372036854775807 - 1, true, false, null, "",
+	"a\"b\\c/d\n\t\r\b\f", "é", "🙂", "<>&'", [], {}, [1, [2, [3]]], {"b": 1, "a": 2, "c": {"z": [1, 2], "y": {}}},
+	{1: "x", 2: "y"}, {&"k": 1}, [{"b": [], "a": {}}]]
+const JSON_FLOAT_VALUES := [[1.0, 0.5, -0.0], {"b": 2.5, "a": 1.0}]
+const JSON_INDENTS := ["", "  ", "\t"]
 
 
 func _initialize() -> void:
@@ -145,18 +193,37 @@ static func _fbits(xs: Array) -> Array:
 	return xs.map(func(x: float) -> String: return bits(x))
 
 
-## A format argument with its type: ["f", bits], ["i", n], ["s", text], ["b", flag] or ["n"] for null.
+## A value with its type: ["f", bits], ["i", n], ["s", text], ["sn", text] (StringName), ["b", flag], ["n"] (null),
+## ["v2", [x, y]] (bits), ["v2i", [x, y]], ["a", [items]] or ["d", [[key, value], ...]] (in the dictionary's order).
 static func _typed(v: Variant) -> Array:
 	match typeof(v):
+		TYPE_NIL:
+			return ["n"]
 		TYPE_FLOAT:
 			return ["f", bits(v)]
 		TYPE_INT:
 			return ["i", v]
 		TYPE_STRING:
 			return ["s", v]
+		TYPE_STRING_NAME:
+			return ["sn", str(v)]
 		TYPE_BOOL:
 			return ["b", v]
-	return ["n"]
+		TYPE_VECTOR2:
+			var u: Vector2 = v
+			return ["v2", _v2(u)]
+		TYPE_VECTOR2I:
+			var w: Vector2i = v
+			return ["v2i", [w.x, w.y]]
+		TYPE_ARRAY:
+			return ["a", (v as Array).map(_typed)]
+		TYPE_DICTIONARY:
+			var d: Dictionary = v
+			var pairs: Array = []
+			for k: Variant in d:
+				pairs.append([_typed(k), _typed(d[k])])
+			return ["d", pairs]
+	return ["?", type_string(typeof(v))]
 
 
 static func table() -> Dictionary:
@@ -225,7 +292,139 @@ static func table() -> Dictionary:
 			seq.append(["i", rng.randi_range(r[0], r[1])])
 		seq.append(["f", bits(rng.randf())])
 		cases.append(["rng_seq", [seed_], seq])
+	_sort_cases(cases)
+	_dict_cases(cases)
+	_rect_cases(cases)
+	_json_cases(cases)
 	return {"engine": Engine.get_version_info().string, "cases": cases}
+
+
+## 0..n-1 laid out as `kind`: "sorted", "reversed", "organ" (the evens up, then the odds down) or "random" (a fixed
+## shuffle by a small LCG; the inputs are written into the table, so the C# side needs no generator).
+static func _pattern(kind: String, n: int) -> Array:
+	var a: Array = range(n)
+	match kind:
+		"reversed":
+			a.reverse()
+		"organ":
+			var up: Array = []
+			var down: Array = []
+			for i in n:
+				if i % 2 == 0:
+					up.append(i)
+				else:
+					down.push_front(i)
+			a = up + down
+		"random":
+			var x := 12345 + n
+			for i in range(n - 1, 0, -1):
+				x = (x * 1103515245 + 12345) % 2147483648
+				var j := x % (i + 1)
+				var t: int = a[i]
+				a[i] = a[j]
+				a[j] = t
+	return a
+
+
+static func _sort_cases(cases: Array) -> void:
+	for kind: String in SORT_PATTERNS:
+		for n: int in SORT_SIZES:
+			var input := _pattern(kind, n)
+			for m: int in SORT_MODS:
+				var lt := input.duplicate()
+				lt.sort_custom(func(a: int, b: int) -> bool: return a % m < b % m)
+				cases.append(["sort_custom", ["lt", m, input], lt])
+			if kind == "random":
+				var gt := input.duplicate()
+				gt.sort_custom(func(a: int, b: int) -> bool: return a % 3 > b % 3)
+				cases.append(["sort_custom", ["gt", 3, input], gt])
+	for s: Array in SORTS:
+		var sorted := s.duplicate()
+		sorted.sort()
+		cases.append(["sort", [s.map(_typed)], sorted.map(_typed)])
+	# a longer run of ids with repeats, past the insertion sort threshold
+	var ids: Array = []
+	for i in 40:
+		ids.append("car-%d" % ((i * 7) % 13))
+	var sorted_ids := ids.duplicate()
+	sorted_ids.sort()
+	cases.append(["sort", [ids.map(_typed)], sorted_ids.map(_typed)])
+
+
+static func _dict_cases(cases: Array) -> void:
+	for seq: Array in DICT_SEQS:
+		var d := {}
+		var steps: Array = []
+		for step: Array in seq:
+			match step[0]:
+				"set":
+					d[step[1]] = step[2]
+				"erase":
+					d.erase(step[1])
+				"merge":
+					d.merge(step[1], step[2])
+				"clear":
+					d.clear()
+			steps.append([step[0], _typed(step[1]), _typed(step[2])])
+		cases.append(["dict_ops", [steps], _typed(d)])
+
+
+static func _r2(r: Rect2) -> Array:
+	return [bits(r.position.x), bits(r.position.y), bits(r.size.x), bits(r.size.y)]
+
+
+static func _rect_cases(cases: Array) -> void:
+	for i in R2.size():
+		var p: Array = R2[i]
+		var q: Array = R2[(i + 1) % R2.size()]
+		var a := Rect2(p[0], p[1], p[2], p[3])
+		var b := Rect2(q[0], q[1], q[2], q[3])
+		var pa := _fbits(p)
+		var ab := _fbits(p + q)
+		cases.append(["rect2_xywh", pa, _r2(a)])
+		cases.append(["rect2_end", pa, _v2(a.end)])
+		cases.append(["rect2_center", pa, _v2(a.get_center())])
+		cases.append(["rect2_area", pa, bits(a.get_area())])
+		cases.append(["rect2_has_area", pa, a.has_area()])
+		cases.append(["rect2_abs", pa, _r2(a.abs())])
+		for g: float in [0.05, 0.001, 50.0, -1.0]:
+			cases.append(["rect2_grow", pa + _fbits([g]), _r2(a.grow(g))])
+		var signed := a.size.x < 0 or a.size.y < 0 or b.size.x < 0 or b.size.y < 0
+		if signed:
+			continue
+		for pt: Vector2 in [a.position, a.end, a.position + Vector2(a.size.x, 0), a.get_center(),
+				a.position - Vector2(0.001, 0), Vector2.ZERO]:
+			cases.append(["rect2_has_point", pa + _v2(pt), a.has_point(pt)])
+		var touching := Rect2(a.end.x, a.position.y, 1.0, 1.0)
+		for other: Rect2 in [b, touching]:
+			var ao := pa + _r2(other)
+			cases.append(["rect2_intersects", ao + [false], a.intersects(other)])
+			cases.append(["rect2_intersects", ao + [true], a.intersects(other, true)])
+		cases.append(["rect2_encloses", ab, a.encloses(b)])
+		cases.append(["rect2_merge", ab, _r2(a.merge(b))])
+		cases.append(["rect2_intersection", ab, _r2(a.intersection(b))])
+		cases.append(["rect2_expand", pa + _fbits([q[0], q[1]]), _r2(a.expand(Vector2(q[0], q[1])))])
+	for v: Array in V2I:
+		var w := Vector2i(v[0], v[1])
+		cases.append(["v2i_xy", v, [w.x, w.y]])
+
+
+static func _json_cases(cases: Array) -> void:
+	for s: String in JSON_TEXTS:
+		cases.append(["json_parse", [s], _typed(JSON.parse_string(s))])
+	for v: Variant in JSON_VALUES:
+		var has_dict := JSON.stringify(v).contains("{")
+		for indent: String in JSON_INDENTS:
+			for sort_keys: bool in ([true, false] if has_dict else [true]):
+				cases.append(["json_stringify", [_typed(v), indent, sort_keys], JSON.stringify(v, indent, sort_keys)])
+	for x: float in STR:
+		for full: bool in [false, true]:
+			var text := JSON.stringify(x, "", true, full)
+			cases.append(["json_stringify_f", [_typed(x), full], text])
+			cases.append(["json_roundtrip", [_typed(x), full], _typed(JSON.parse_string(text))])
+	for v: Variant in JSON_FLOAT_VALUES:
+		for full: bool in [false, true]:
+			cases.append(["json_stringify_f", [_typed(v), full], JSON.stringify(v, "", true, full)])
 
 
 static func _v2(v: Vector2) -> Array:
@@ -263,6 +462,8 @@ static func _vector_cases(cases: Array) -> void:
 		cases.append(["v2_cross", ab, bits(a.cross(b))])
 		cases.append(["v2_distance_to", ab, bits(a.distance_to(b))])
 		cases.append(["v2_distance_squared_to", ab, bits(a.distance_squared_to(b))])
+		cases.append(["v2_min", ab, _v2(a.min(b))])
+		cases.append(["v2_max", ab, _v2(a.max(b))])
 		cases.append(["v2_lerp", ab + _fbits([0.3]), _v2(a.lerp(b, 0.3))])
 		cases.append(["v2_move_toward", ab + _fbits([0.5]), _v2(a.move_toward(b, 0.5))])
 		cases.append(["v2_move_toward", ab + _fbits([1e9]), _v2(a.move_toward(b, 1e9))])

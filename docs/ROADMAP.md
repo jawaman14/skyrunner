@@ -414,8 +414,10 @@ presentation is rebuilt in Unity's URP; a graphics slice with an owner gate come
   repository (D-113), `jawaman14/skyrunner-unity`: `sim/` with a `dotnet test` CI lane, and this repository as its
   pinned `godot/` submodule. `PyRandom`, `NpRandom`, the scalar Godot semantics, the float32 vectors and
   `RandomNumberGenerator` are in C# there, proved against a table this engine prints (`tests/fixtures/gd_semantics.json`,
-  kept here with its exporter). Next: `Vector2i`, `Rect2`, `PyMath`, the Godot trace exporter (here), and the Unity
-  project at the pinned LTS on the owner's PC (.NET SDK and Unity Hub installed there).
+  kept here with its exporter). The slice-by-slice queue is skyrunner-unity's `ROADMAP.md`. Its A1, the second batch of
+  engine measurements, is here: `sort_custom`/`sort()` tie orders, `Dictionary` order and key equality, `Rect2`,
+  `Vector2i` and JSON both ways. Next: their C# helpers (A2, there), `Py`/`PyMath`/`BigNat`, the Godot trace exporter
+  (here), and the Unity project at the pinned LTS on the owner's PC (.NET SDK and Unity Hub installed there).
 - **While it runs:** the Godot sim takes no new mechanics once phase 3 starts, and Godot gets no more graphics work.
 
 ## Human release gates and owner decisions (#326)

@@ -34,10 +34,14 @@ restores it and requires every block back as written, so a `VERSION` bump must a
 ## Godot semantics (`gd_semantics.json`)
 
 The engine's own answers for the GDScript built-ins whose C# equivalents differ (docs/UNITY_PORT.md section 5): rounding,
-snapping, modulo and wrapping, `int()` of a float, float formatting (`str`, `%`), `to_float` and JSON number parsing, and
-`String.hash()`. Floats are stored as their bit patterns. Written by the engine (`godot --headless --script
+snapping, modulo and wrapping, `int()` of a float, float formatting (`str`, `%`), `to_float` and JSON number parsing,
+`String.hash()`, `Vector2`/`Vector3`/`Vector2i`/`Rect2`, `RandomNumberGenerator`, `sort_custom` and `sort()` tie orders,
+`Dictionary` order and key equality, and JSON parsing and writing. Floats are stored as their bit patterns. Written by the engine (`godot --headless --script
 tools/export_gd_semantics.gd`); `tests/test_gd_semantics.gd` fails if the committed file is not what the engine prints, and
 the C# port's `GdSemanticsTests` (in `skyrunner-unity`, which reads this file through its pinned `godot/` submodule, D-113)
 must match it case for case, once its pin is bumped to the commit that changes it. Regenerate after an engine upgrade or to add cases,
 and keep out any value `round()` answers differently by platform. The table is Linux's: float printing (`str`, `%f`) is the C
-library's printf, which differs on Windows, so those cases are compared only on Linux (CI); regenerate there.
+library's printf, which differs on Windows, so those cases are compared only on Linux (CI); regenerate there. JSON's float
+output (`json_stringify_f`, `json_roundtrip`) goes through the same printf. On another platform the exporter keeps the
+committed Linux line for each of these; a new one comes out as that platform's, and the Linux CI run prints the lines to
+paste in its place.

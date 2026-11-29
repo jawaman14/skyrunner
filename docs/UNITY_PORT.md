@@ -106,15 +106,15 @@ in specific, known places; each gets a helper in `Skyrunner.Sim.Gd` and a unit t
 |---|---|---|
 | `float` is 64-bit; `Vector2/3` components are **32-bit** (`real_t`) | `System.Numerics.Vector2` is float32 too, but its methods differ | `GVec2`/`GVec3` in float32 with the engine's own formulas and order of operations (`length`, `distance_to`, `normalized`, `dot`, `cross`, `lerp`, `move_toward`, `limit_length`, `clamp`), bit for bit; `angle`, `rotated` and the like call the platform's `sinf`/`atan2f` and wait until the sim needs them |
 | `round()` rounds half away from zero (111 calls in the sim); it is the C library's, so the Windows build (MinGW) and Linux (glibc) disagree just below a half | `Math.Round` defaults to banker's rounding | `Gd.Round`, written out as C's exact round (Linux, what parity runs on) |
-| `Dictionary` keeps insertion order (870 `.get("...")` reads in the sim) | `Dictionary<,>` order is unspecified | An insertion-ordered dictionary everywhere a GDScript `Dictionary` is iterated or saved |
-| `sort_custom` is Godot's introsort: unstable, its own tie order | `List.Sort` is also unstable, but ties fall differently | Port Godot's `SortArray` algorithm verbatim, or prove each comparator is total |
+| `Dictionary` keeps insertion order (870 `.get("...")` reads in the sim). Measured: an erased key comes back at the end; `merge` appends new keys in the other's order and keeps an overwritten key's place; `1` and `1.0` are different keys, but `"a"` and `&"a"`, `0.0` and `-0.0`, and every NaN are one key each, which keeps the type it was first written with | `Dictionary<,>` order is unspecified, and its key equality is .NET's | An insertion-ordered dictionary with Godot's key equality everywhere a GDScript `Dictionary` is iterated or saved |
+| `sort_custom` (21 calls) and `sort()` (18) are Godot's introsort: unstable, with its own tie order, and many of the sim's comparators tie on one key (`a.skill > b.skill`). Strings sort by code point. StringNames sort by their interned pointer, not their text: not reproducible, so the sim holds none (`tests/test_gd_semantics.gd` checks) | `List.Sort` is also unstable, but ties fall differently; `string.CompareOrdinal` orders by UTF-16 unit | Port Godot's `SortArray` verbatim, proved on tie-heavy inputs from 0 to 257 elements |
 | `"%.1f" % x` and `str(x)` (486 format sites) hand the digits to the C library's printf, so Godot itself prints differently by platform: glibc (Linux, CI) rounds the exact value with ties to even (`"%.1f" % 0.25` is "0.2"), the Windows build's msvcrt works from 17 digits and rounds ties up ("0.3") | `ToString("F1")` and `double.ToString()` round and print differently, and differently again under Mono and IL2CPP | `Gd.Format` and `Gd.Str` follow Linux with their own digit generator (BigInteger), not .NET formatting; the message log and saves depend on it |
 | `String.to_float()`, JSON numbers and GDScript float literals share the engine's strtod (after Tcl's): not correctly rounded, 18 digits at most, 2.2250738585072014e-308 parses as 0, "1.5e" as 15 | `double.Parse` is correctly rounded | `Gd.ToFloat`, a transliteration, for every number read from data (JSON maps, JSBSim XML) |
 | `int(x)` truncates, and an out-of-range float is `INT64_MIN` on x86; `%` on negative ints follows C; `posmod`, `fposmod`, `wrapf`; `clampf` with lo > hi | casts and `%` match, but .NET 9 saturates out-of-range casts, there is no posmod, and `Math.Clamp` throws when lo > hi | `Gd.Int`, `Gd.Posmod`, `Gd.Fposmod`, `Gd.Wrapf`, `Gd.Clampf`, tested at the edges |
 | `sin`, `cos`, `atan2`, `exp`, `pow` call the platform's C library | .NET calls the C runtime too: identical on the same OS, not guaranteed across OSes | Parity is checked on Linux CI (as now); cross-OS multiplayer keeps the host authoritative, as it already is |
 | `String.hash()` and `hash(String)` (djb2) seed the map layout's parcels (`costa_brava_plan.gd`), the races and a few streams | `string.GetHashCode()` is randomised per process | `Gd.Hash`, over code points |
 | `RandomNumberGenerator` (PCG32 with Godot's seeding) draws the map layout's parcels | no equivalent | `GdRng`, its own stream class (`randf` and `randf_range` are float32), bit for bit with the engine |
-| `JSON.stringify` number output | a different algorithm | Saves get a matching writer |
+| JSON, as saves and `save_vars.through_json` use it. `JSON.parse_string` makes every number a float (`"1"` is 1.0, `"-0"` is -0.0). `JSON.stringify` prints floats through printf with 15 significant digits by default (1/3 comes back as 0.333333333333333, -0.0 as 0.0), keeps ints exact, sorts keys by default and escapes only `"`, `\` and the named controls | `System.Text.Json` keeps ints, prints the shortest round-trip float, and escapes more | `GdJson`, a parser and writer that match, float digits included (Linux's, like `Gd.Format`) |
 
 **The differential trace harness (built first, phase 0).** A Godot tool (`tools/trace_export.gd`) runs a scenario
 (seed, game options, scripted or bot inputs) and writes, every tick, a hash per system (police, economy, ground war,
@@ -250,8 +250,10 @@ batch builds; screenshots need a real GPU).
    `Skyrunner.Sim.Tests`, a CI lane running `dotnet test`, and this repository as its pinned `godot/` submodule.
 4. **Started.** `PyRandom`, `NpRandom` and the scalar `Gd` semantics (rounding, wrapping, `int()`, float formatting and
    parsing, `String.hash`), `GVec2`/`GVec3` and `RandomNumberGenerator` (`GdRng`) are in C#, proved against
-   `tests/fixtures/gd_semantics.json`, a table the engine prints (`tools/export_gd_semantics.gd`). Next:
-   `Vector2i`, `Rect2`, `BigNat`/`PyMath`, the insertion-ordered dictionary and `sort_custom`.
+   `tests/fixtures/gd_semantics.json`, a table the engine prints (`tools/export_gd_semantics.gd`). The table also
+   holds the second batch (skyrunner-unity's A1): `sort_custom` and `sort()` tie orders, `Dictionary` order and key
+   equality, `Rect2`, `Vector2i` and JSON both ways. Next: their C# helpers, then `BigNat`/`PyMath`; the slice queue
+   is skyrunner-unity's `ROADMAP.md`.
 5. On the owner's PC: create the Unity project (`skyrunner-unity/unity/`) at the pinned LTS with URP, and start the
    phase 1 graphics slice. The
    .NET 10 SDK and Unity Hub are installed there (D-112).
