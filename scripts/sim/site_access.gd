@@ -11,6 +11,8 @@ var _vehicle_footprints: Array = []
 var _vehicle_edges := {}  ## immutable map geometry; checkpoint penalties are never cached
 var _component_graph: RoadGraph
 var _components := {}
+var _warm_graph: RoadGraph  ## the checked network warm_vehicle_edges() is walking
+var _warm_node := 0  ## the next node whose edges it checks
 
 func _init(world_: World, sites_: Array) -> void:
 	world = world_
@@ -185,14 +187,7 @@ func checked_vehicle_route(graph: RoadGraph, from: Vector2, to: Vector2, penalty
 	var arrival := _vehicle_connector(graph, to, true)
 	if not departure.reachable or not arrival.reachable:
 		return {"reachable": false, "points": PackedVector2Array(), "reason": departure.reason if not departure.reachable else arrival.reason}
-	var clear_edges: Dictionary = _vehicle_edges
-	var clear := func(a: Vector2, b: Vector2) -> bool:
-		var key := Vector4(a.x, a.y, b.x, b.y)
-		if not clear_edges.has(key):
-			var allowed := segment_reason(a, b, true) == ""
-			clear_edges[key] = allowed
-			clear_edges[Vector4(b.x, b.y, a.x, a.y)] = allowed
-		return bool(clear_edges[key])
+	var clear := vehicle_edge_clear
 	var network := graph.checked_route(graph.nodes[departure.index], graph.nodes[arrival.index], penalty, clear)
 	if not network.reachable:
 		# Preserve existing successful choices. Only retry failed nearest-node
@@ -220,6 +215,37 @@ func checked_vehicle_route(graph: RoadGraph, from: Vector2, to: Vector2, penalty
 			if points[-1].distance_to(point) > 0.01: points.append(point)
 	return {"reachable": true, "points": points, "reason": ""}
 
+## Whether a vehicle can drive the road edge a-b: the map's geometry only (sites, runways, water, grade), so the answer is
+## kept for the life of this SiteAccess, both ways round.
+func vehicle_edge_clear(a: Vector2, b: Vector2) -> bool:
+	var key := Vector4(a.x, a.y, b.x, b.y)
+	if not _vehicle_edges.has(key):
+		var allowed := segment_reason(a, b, true) == ""
+		_vehicle_edges[key] = allowed
+		_vehicle_edges[Vector4(b.x, b.y, a.x, a.y)] = allowed
+	return bool(_vehicle_edges[key])
+
+
+## Checks up to `budget` of the network's edges ahead of the first route that needs them (a cold Costa Brava network is
+## about 4,100 edges and 1.5 s of terrain sampling, which used to land in one tick, the first time a worker drove
+## anywhere). The answers are the same as checking on demand, so this changes timing only, never a route. True once every
+## edge is known.
+func warm_vehicle_edges(graph: RoadGraph, budget: int) -> bool:
+	graph = graph.checked_network()
+	if _warm_graph != graph:
+		_warm_graph = graph
+		_warm_node = 0
+	while _warm_node < graph.nodes.size() and budget > 0:
+		var a: Vector2 = graph.nodes[_warm_node]
+		for edge in graph.adj[_warm_node]:
+			var b: Vector2 = graph.nodes[int(edge[0])]
+			if not _vehicle_edges.has(Vector4(a.x, a.y, b.x, b.y)):
+				vehicle_edge_clear(a, b)
+				budget -= 1
+		_warm_node += 1
+	return _warm_node >= graph.nodes.size()
+
+
 ## A node is on a usable road only if one of its edges passed the geometry check, which puts both ends in one component.
 func _has_clear_edge(graph: RoadGraph, components: Dictionary, index: int) -> bool:
 	for edge in graph.adj[index]:
@@ -231,3 +257,4 @@ func invalidate_geometry() -> void:
 	_vehicle_edges.clear()
 	_components.clear()
 	_component_graph = null
+	_warm_graph = null

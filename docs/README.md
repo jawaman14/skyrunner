@@ -36,6 +36,7 @@ current are in [archive/](archive/). They are kept as records, not as instructio
 | [EMPIRE_PIVOT.md](EMPIRE_PIVOT.md) | The empire pivot (19 Oct): decisions D-65 to D-80, verified blockers, and the PR order to the Living District |
 | [EMPIRE_SIMULATION_SPEC.md](EMPIRE_SIMULATION_SPEC.md) | The simulation contract for the pivot: ledger, inventory, one clock, actors, organisation AI, saves, acceptance tests |
 | [MAP_REDESIGN.md](MAP_REDESIGN.md) | The plan to rebuild the Costa Brava map from the ground up |
+| [UNITY_PORT.md](UNITY_PORT.md) | The plan to port the game to Unity (D-111): architecture, determinism, graphics, phases and gates |
 | [LOOP_IDEAS.md](LOOP_IDEAS.md) | Eight proposed additions to the product and money loop, for the owner to choose from |
 | [PRESENTATION_LAYERS.md](PRESENTATION_LAYERS.md) | The owner's ideas for music, fashion, graffiti, and city pulse |
 | [BACKLOG.md](BACKLOG.md) | The register of open issues and PRs |

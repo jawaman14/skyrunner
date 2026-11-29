@@ -167,3 +167,31 @@ func test_geometry_invalidation_rechecks_edges_and_penalties_remain_live() -> vo
 	var first: int = calls.n
 	access.checked_vehicle_route(graph, Vector2.ZERO, Vector2(16, 0), penalty)
 	check(calls.n > first, "dynamic penalty hook is evaluated despite cached static geometry")
+
+func test_warming_the_edges_ahead_changes_no_route() -> void:
+	var world := _world()
+	var obstacle := SiteLayout.record(world, "mid-road", "stash", SiteLayout.frame(Vector2(250, 50), 0), Vector3(6, 3, 6))
+	var graph := RoadGraph.new([[[0, 0], [0, 50], [250, 50], [500, 50], [500, 0]], [[0, 0], [250, -60], [500, 0]]])
+	var cold := SiteAccess.new(world, [obstacle])
+	var warm := SiteAccess.new(world, [obstacle])
+	var steps := 0
+	while not warm.warm_vehicle_edges(graph, 1):
+		steps += 1
+		check(steps < 50, "a budget of one edge a call still finishes")
+		if steps >= 50: return
+	check(steps > 1, "the work is spread over calls, one budget at a time")
+	var before := _edges(warm)
+	var a := cold.checked_vehicle_route(graph, Vector2(0, -10), Vector2(500, -10))
+	var b := warm.checked_vehicle_route(graph, Vector2(0, -10), Vector2(500, -10))
+	check(a.reachable, "the road round the obstacle is found")
+	check_eq(b, a, "a warmed network routes exactly as a cold one")
+	check_eq(_edges(warm), before, "the route checked no road edge the warm-up had not (end-point checks are zero-length)")
+	warm.invalidate_geometry()
+	check(not warm.warm_vehicle_edges(graph, 1), "new geometry starts the warm-up again")
+
+
+static func _edges(access: SiteAccess) -> int:
+	var n := 0
+	for k in access._vehicle_edges:
+		if Vector2(k.x, k.y) != Vector2(k.z, k.w): n += 1
+	return n
