@@ -408,7 +408,14 @@ presentation is rebuilt in Unity's URP; a graphics slice with an owner gate come
 - **D-110, the profiling pass:** `tools/map_profile.gd` (sim cost per tick, render counters per camera stop, float32
   precision at the map's corner). Its first run found a 1.6 s stall the first time a worker drove anywhere (cold road
   access checks), now spread over the first half-minute of play.
-- **Phase 0 next:** the Godot trace exporter, `sim-cs/` with a `dotnet test` CI lane, the Unity project at the pinned LTS.
+  Its run on the owner's PC (RX 9070 XT, 29 November): every camera stop under 3.5 ms a frame at p95 on high, the sim
+  2.8 ms a tick at p95; no performance wall, so the port is for the look alone.
+- **Phase 0 (D-112, the owner's order: the C# base, then the graphics slice):** the Unity version has its own
+  repository (D-113), `jawaman14/skyrunner-unity`: `sim/` with a `dotnet test` CI lane, and this repository as its
+  pinned `godot/` submodule. `PyRandom`, `NpRandom`, the scalar Godot semantics, the float32 vectors and
+  `RandomNumberGenerator` are in C# there, proved against a table this engine prints (`tests/fixtures/gd_semantics.json`,
+  kept here with its exporter). Next: `Vector2i`, `Rect2`, `PyMath`, the Godot trace exporter (here), and the Unity
+  project at the pinned LTS on the owner's PC (.NET SDK and Unity Hub installed there).
 - **While it runs:** the Godot sim takes no new mechanics once phase 3 starts, and Godot gets no more graphics work.
 
 ## Human release gates and owner decisions (#326)

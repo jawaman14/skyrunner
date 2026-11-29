@@ -8,6 +8,7 @@
     "test_ledger.gd",
     "test_inventory.gd",
     "test_rng.gd",
+    "test_gd_semantics.gd",
     "test_save_paths.gd",
     "test_stock_ledger.gd",
     "test_stock_lot.gd",

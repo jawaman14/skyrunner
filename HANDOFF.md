@@ -55,9 +55,9 @@ write it down. Nothing else is needed after a cut-off: the baton says where work
 | | |
 |---|---|
 | **Holder** | Claude, the only agent: the owner removed Codex from the process (12 November, D-98). Claude merges its own PRs, risk class included, under D-91 (CI green on the head, every finding fixed and answered, its own diff read), and holds every lane. |
-| **Task** | The Unity port (D-111, owner 29 November): phase 0 of docs/UNITY_PORT.md (the Godot trace exporter, `sim-cs/` with a `dotnet test` lane, the Unity project at the pinned LTS on the owner's PC for the phase 1 graphics slice). The mechanics tree is on hold for the port; the Godot sim freezes for new mechanics once phase 3 starts. |
-| **Branches / PRs** | `ccr-959fb031-mf68as` (cloud session): the profiling pass and the port plan. Check open PRs before starting a slice. |
-| **Next step** | Merge the profiling/port-plan PR on green CI, then phase 0. The owner's calls: the defaults in UNITY_PORT.md section 11, and the phase 1 graphics gate. |
+| **Task** | The Unity port (D-111, owner 29 November), in the owner's order (D-112): the C# base first, then the phase 1 graphics slice on the owner's PC. The C# side lives in its own repository (D-113), `jawaman14/skyrunner-unity` (public; locally `Documents\skyrunner-unity`), with this repository as its pinned `godot/` submodule. Done there: `sim/` (the .NET solution, a `dotnet test` CI lane), `PyRandom`, `NpRandom` and the scalar Godot semantics (`Gd`), the float32 vectors and `RandomNumberGenerator`. Done here: the engine-printed `tests/fixtures/gd_semantics.json` they are proved against, its exporter and test. The mechanics tree is on hold for the port; the Godot sim freezes for new mechanics once phase 3 starts. |
+| **Branches / PRs** | `unity-port-sim-cs-foundation` (#573): the Godot side of the port's base (the semantics table, its exporter and test; `sim-cs/` moved out to `skyrunner-unity`). `skyrunner-unity`'s `godot/` pin is #573's head until it merges. Check open PRs before starting a slice. |
+| **Next step** | Merge #573: the owner, or `github_pr_merge` once the skyrunner MCP runs here (its launcher needs Python, which this PC lacks; `automerge.yml` still wants a second agent's approval). Then bump `skyrunner-unity`'s `godot/` pin to the merged commit. In C# (`skyrunner-unity`): `Vector2i`, `Rect2`, `BigNat`/`PyMath`; here, the trace exporter. On the owner's PC once they have signed in to Unity Hub: the Unity 6 LTS editor and the URP project (phase 0 step 5, phase 1). The owner's calls: the defaults in UNITY_PORT.md section 11, and the phase 1 graphics gate. |
 | **Codex task** | None: Codex is removed from the process (D-98). |
 | **Watch out** | The Codex review bot may still post on PRs until its GitHub connector is removed (it fails on usage limits); answer every thread before merging (`ci_then_merge` refuses an unanswered one). Breakaway holds `Session.save()` while a window is open. |
 
@@ -175,6 +175,11 @@ TTS follow-up (14 Oct): after the owner reported that the game was still invisib
 
 ## Log
 
+- **2026-11-29 - Claude:** the Unity version's own repository (D-113): `sim-cs/` moved to `jawaman14/skyrunner-unity` as
+  `sim/`, history kept, its CI lane with it; this repository is its pinned `godot/` submodule and keeps the fixtures.
+- **2026-11-29 - Claude:** the Unity port's C# base (D-112): `sim-cs/` with a `dotnet test` lane; `PyRandom`, `NpRandom`
+  and the scalar Godot semantics, proved against `tests/fixtures/gd_semantics.json`, which the engine prints; then
+  `GVec2`/`GVec3` (float32, bit for bit) and `GdRng` (`RandomNumberGenerator`, the map layout's parcels).
 - **2026-11-29 - Claude:** the profiling pass (D-110, `tools/map_profile.gd`) and its first find, a 1.6 s stall on the
   first worker drive, spread out; the owner chose the Unity port for graphics (D-111): the plan is docs/UNITY_PORT.md.
 - **2026-11-29 - Claude:** the boss desk's heat map (D-62, DESIGN 105): a `heat` layer on the station map, district
