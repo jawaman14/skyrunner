@@ -65,10 +65,11 @@ engine-bound and is rewritten, which is where the graphics gain is made.
 ## 4. Target architecture
 
 ```
-skyrunner/
-  sim-cs/                      plain .NET, no UnityEngine reference
+skyrunner-unity/               the Unity version's own repository (D-113)
+  godot/                       this repository as a submodule, pinned to the commit the port is proved against
+  sim/                         plain .NET, no UnityEngine reference
     Skyrunner.Sim/             the simulation: Session chain, systems, cmds, flight, bots, balance, protocol, saves
-    Skyrunner.Sim.Tests/       NUnit: the transliterated sim tests + the parity fixtures
+    Skyrunner.Sim.Tests/       NUnit: the transliterated sim tests + the parity fixtures (read from godot/)
     Skyrunner.Server/          dedicated server: a .NET console host over Skyrunner.Sim (no Unity at all)
     Skyrunner.Trace/           the differential harness (section 5)
   unity/                       the Unity project (URP)
@@ -77,8 +78,12 @@ skyrunner/
       Presentation/            world, terrain, city, vehicles, people, aircraft, FX: views over sim state
       UI/                      UI Toolkit: HUD, menus, station desks, phone
       Game/                    pilot app, walker, driving, gunplay, cameras, audio, input
-  (the Godot project stays where it is until cutover, then moves to archive/godot with a tag)
+skyrunner/                     this repository: the Godot game, the reference until cutover (then tagged and archived),
+                               and the exporters that print the fixtures and traces the port is proved against
 ```
+
+A fix to the rules lands here first, regenerates the affected fixtures, and reaches the port when `skyrunner-unity` bumps
+its `godot/` pin to the merged commit.
 
 Rules:
 
@@ -188,7 +193,7 @@ largest uncertainties are the presentation rewrite and the art budget.
 
 | Phase | Work | Exit gate | Estimate |
 |---|---|---|---|
-| **0. Foundations** | Decisions recorded; repository layout (`sim-cs/`, `unity/`); `dotnet` CI lane; the Godot trace exporter; Unity project created at the pinned LTS with URP; GameCI lane for Unity builds (needs the owner's Unity licence as a CI secret) | CI green on both lanes; a trace file from Godot read back in C# | 1–2 weeks |
+| **0. Foundations** | Decisions recorded; the `skyrunner-unity` repository (`sim/`, `unity/`, this one as `godot/`); `dotnet` CI lane; the Godot trace exporter; Unity project created at the pinned LTS with URP; GameCI lane for Unity builds (needs the owner's Unity licence as a CI secret) | CI green on both lanes; a trace file from Godot read back in C# | 1–2 weeks |
 | **1. Graphics slice** (the reason for the port; runs alongside 0 and 2) | One downtown block, the HAR airfield, one period car, the Cessna and a few people, at 14:00, dusk and night, with sea and fog; the same cameras as Godot screenshots for side-by-side | **Owner gate: is the look worth the port?** If not, stop here: the sunk cost is a few weeks | 2–3 weeks |
 | **2. Core and flight** | `PyRandom`, `NpRandom`, `BigNat`, the Py helpers, `Gd` semantics (section 5), terrain sampling, the JSBSim reader and flight model | `core_ref`, `flight_golden` and the trials fixtures bit-identical | 2–3 weeks |
 | **3. The simulation** | The Session chain in layer order (state, rules, ops, tick, commands, session), then the systems module by module with their tests; bots and balance | Every parity fixture bit-identical; the trace harness at zero divergence over the scenario matrix; the sim tests ported and green | 6–10 weeks |
@@ -230,7 +235,8 @@ batch builds; screenshots need a real GPU).
 ## 11. Defaults taken (the owner can change any of them)
 
 1. URP, Unity 6.3 LTS now, 6.7 LTS when it ships.
-2. The C# sim and the Unity project live in this repository (`sim-cs/`, `unity/`), beside the Godot project until cutover.
+2. The C# sim and the Unity project live in their own repository, `jawaman14/skyrunner-unity` (`sim/`, `unity/`), with
+   this one as its `godot/` submodule (the owner's D-113; the first default had them here, beside the Godot project).
 3. Unity Personal (below the $200K threshold).
 4. The dedicated server is a plain .NET console app.
 5. Sim feature freeze from phase 3; no further graphics work in Godot.
@@ -240,10 +246,12 @@ batch builds; screenshots need a real GPU).
 
 1. **Done.** Record D-110 (the profiling pass) and D-111 (this port) in DECISIONS.md, with this document as the tracker.
 2. `tools/trace_export.gd`: per-tick system hashes and periodic full states from a scripted Godot run.
-3. **Done.** `sim-cs/` with the solution, `Skyrunner.Sim`, `Skyrunner.Sim.Tests`, and a CI lane running `dotnet test`.
+3. **Done.** The `skyrunner-unity` repository (D-113): `sim/` with the solution, `Skyrunner.Sim` and
+   `Skyrunner.Sim.Tests`, a CI lane running `dotnet test`, and this repository as its pinned `godot/` submodule.
 4. **Started.** `PyRandom`, `NpRandom` and the scalar `Gd` semantics (rounding, wrapping, `int()`, float formatting and
    parsing, `String.hash`), `GVec2`/`GVec3` and `RandomNumberGenerator` (`GdRng`) are in C#, proved against
    `tests/fixtures/gd_semantics.json`, a table the engine prints (`tools/export_gd_semantics.gd`). Next:
    `Vector2i`, `Rect2`, `BigNat`/`PyMath`, the insertion-ordered dictionary and `sort_custom`.
-5. On the owner's PC: create the Unity project at the pinned LTS with URP, and start the phase 1 graphics slice. The
+5. On the owner's PC: create the Unity project (`skyrunner-unity/unity/`) at the pinned LTS with URP, and start the
+   phase 1 graphics slice. The
    .NET 10 SDK and Unity Hub are installed there (D-112).

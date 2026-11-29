@@ -1,7 +1,7 @@
 extends SceneTree
 ## The engine's own number semantics, printed by Godot, for the C# port (docs/UNITY_PORT.md section 5): rounding,
 ## snapping, wrapping, modulo, truncation, the float formatting the message log and saves are written with, and float
-## parsing. The C# helpers (sim-cs/Skyrunner.Sim/Gd/) are tested against this table, and tests/test_gd_semantics.gd
+## parsing. The C# helpers (skyrunner-unity: sim/Skyrunner.Sim/Gd/) are tested against this table, and tests/test_gd_semantics.gd
 ## checks that the committed table is still what the engine prints, so on CI it is Linux Godot's behaviour, not a guess.
 ##
 ##   godot --headless --script res://tools/export_gd_semantics.gd     # rewrites tests/fixtures/gd_semantics.json

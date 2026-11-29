@@ -1,6 +1,6 @@
 extends TestCase
 ## tests/fixtures/gd_semantics.json is the engine's number semantics (rounding, wrapping, float formatting and parsing,
-## String.hash) that the C# port's Gd helpers are tested against (sim-cs/, docs/UNITY_PORT.md section 5). It must be
+## String.hash) that the C# port's Gd helpers are tested against (skyrunner-unity, docs/UNITY_PORT.md section 5). It must be
 ## what this engine prints. The table is Linux's (CI, the parity platform): there every case is compared. Float printing
 ## (str, %f) goes through the C library's printf, which answers differently on Windows (msvcrt) and other platforms, so
 ## elsewhere those cases are skipped and the rest compared.
