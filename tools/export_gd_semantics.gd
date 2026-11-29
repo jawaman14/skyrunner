@@ -6,10 +6,17 @@ extends SceneTree
 ##
 ##   godot --headless --script res://tools/export_gd_semantics.gd     # rewrites tests/fixtures/gd_semantics.json
 ##
+## The table is Linux's (glibc), the platform CI and the parity runs use. Float printing (str, %f) goes through the C
+## library's printf, which on Windows (msvcrt) works from 17 significant digits and rounds ties up, where glibc rounds
+## the exact value with ties to even ("%.1f" % 0.25 is "0.3" on Windows, "0.2" on Linux). So regenerate on Linux; on
+## another platform the PRINTF_OPS cases come out as that platform's and must not be committed.
+##
 ## Floats are written as their IEEE-754 bit patterns (16 hex digits): exact, and -0.0 survives. Each case is
 ## [operation, arguments, result]; the operation fixes the argument types (see the C# reader).
 
 const OUT := "res://tests/fixtures/gd_semantics.json"
+## The operations whose answer is the platform C library's printf (see above).
+const PRINTF_OPS := ["str", "format", "format_multi"]
 
 ## Only values every platform's round() agrees on. Godot calls the C library's round, and they differ just below a
 ## half: on Linux (glibc, what CI runs) round(0.49999999999999994) is 0, on the official Windows build (MinGW, which
@@ -65,6 +72,8 @@ func _initialize() -> void:
 	f.store_string(text(t))
 	f.close()
 	print("gd_semantics: wrote %d cases to %s" % [(t.cases as Array).size(), OUT])
+	if OS.get_name() != "Linux":
+		print("gd_semantics: on %s the %s cases are this platform's printf, not Linux's: don't commit them" % [OS.get_name(), PRINTF_OPS])
 	quit()
 
 

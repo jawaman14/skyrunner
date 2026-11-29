@@ -38,4 +38,5 @@ snapping, modulo and wrapping, `int()` of a float, float formatting (`str`, `%`)
 `String.hash()`. Floats are stored as their bit patterns. Written by the engine (`godot --headless --script
 tools/export_gd_semantics.gd`); `tests/test_gd_semantics.gd` fails if the committed file is not what the engine prints, and
 the C# port's `GdSemanticsTests` (sim-cs/) must match it case for case. Regenerate after an engine upgrade or to add cases,
-and keep out any value the engine answers differently by platform (the table must pass on Windows and on CI's Linux).
+and keep out any value `round()` answers differently by platform. The table is Linux's: float printing (`str`, `%f`) is the C
+library's printf, which differs on Windows, so those cases are compared only on Linux (CI); regenerate there.
