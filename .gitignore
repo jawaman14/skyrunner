@@ -11,3 +11,8 @@ __pycache__/
 
 # a stale partial copy of the project sometimes appears here: never track it
 skyrunner-godot/
+
+# the C# port's build output (sim-cs/, docs/UNITY_PORT.md)
+sim-cs/**/bin/
+sim-cs/**/obj/
+sim-cs/**/TestResults/

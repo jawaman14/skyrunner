@@ -100,13 +100,16 @@ in specific, known places; each gets a helper in `Skyrunner.Sim.Gd` and a unit t
 | GDScript | C# trap | Rule in the port |
 |---|---|---|
 | `float` is 64-bit; `Vector2/3` components are **32-bit** (`real_t`) | `System.Numerics.Vector2` is float32 too, but its methods differ | A `GVec2`/`GVec3` struct in float32 with Godot's exact formulas (`distance_to`, `normalized`, `lerp`, `angle`, `rotated`) |
-| `round()` rounds half away from zero (111 calls in the sim) | `Math.Round` defaults to banker's rounding | `Gd.Round` = `Math.Round(x, MidpointRounding.AwayFromZero)` |
+| `round()` rounds half away from zero (111 calls in the sim); it is the C library's, so the Windows build (MinGW) and Linux (glibc) disagree just below a half | `Math.Round` defaults to banker's rounding | `Gd.Round`, written out as C's exact round (Linux, what parity runs on) |
 | `Dictionary` keeps insertion order (870 `.get("...")` reads in the sim) | `Dictionary<,>` order is unspecified | An insertion-ordered dictionary everywhere a GDScript `Dictionary` is iterated or saved |
 | `sort_custom` is Godot's introsort: unstable, its own tie order | `List.Sort` is also unstable, but ties fall differently | Port Godot's `SortArray` algorithm verbatim, or prove each comparator is total |
-| `"%.1f" % x`, `str(x)` and `snappedf` use Godot's own formatting (486 format sites) | `ToString("F1")` and `double.ToString()` round and print differently | A `Gd.Format` and `Gd.Str` matching Godot's output; the message log and saves depend on it |
-| `int(x)` truncates; `%` on negative ints follows C; `posmod`, `fposmod`, `wrapf` | the same for casts and `%`, but there is no posmod | Helpers, tested at the negative edges |
+| `"%.1f" % x` and `str(x)` use Godot's own float printing (486 format sites): 17 significant digits (ties to even), then halves rounded up, so `"%.1f" % 0.25` is "0.3" | `ToString("F1")` and `double.ToString()` round and print differently, and differently again under Mono and IL2CPP | `Gd.Format` and `Gd.Str` with their own digit generator (BigInteger), not .NET formatting; the message log and saves depend on it |
+| `String.to_float()`, JSON numbers and GDScript float literals share the engine's strtod (after Tcl's): not correctly rounded, 18 digits at most, 2.2250738585072014e-308 parses as 0, "1.5e" as 15 | `double.Parse` is correctly rounded | `Gd.ToFloat`, a transliteration, for every number read from data (JSON maps, JSBSim XML) |
+| `int(x)` truncates, and an out-of-range float is `INT64_MIN` on x86; `%` on negative ints follows C; `posmod`, `fposmod`, `wrapf`; `clampf` with lo > hi | casts and `%` match, but .NET 9 saturates out-of-range casts, there is no posmod, and `Math.Clamp` throws when lo > hi | `Gd.Int`, `Gd.Posmod`, `Gd.Fposmod`, `Gd.Wrapf`, `Gd.Clampf`, tested at the edges |
 | `sin`, `cos`, `atan2`, `exp`, `pow` call the platform's C library | .NET calls the C runtime too: identical on the same OS, not guaranteed across OSes | Parity is checked on Linux CI (as now); cross-OS multiplayer keeps the host authoritative, as it already is |
-| `hash()`, `JSON.stringify` number output | different algorithms | Never used for game logic; saves get a matching writer |
+| `String.hash()` and `hash(String)` (djb2) seed the map layout's parcels (`costa_brava_plan.gd`), the races and a few streams | `string.GetHashCode()` is randomised per process | `Gd.Hash`, over code points |
+| `RandomNumberGenerator` (PCG32 with Godot's seeding) draws the map layout's parcels | no equivalent | Port it as its own stream class, tested against values printed by Godot |
+| `JSON.stringify` number output | a different algorithm | Saves get a matching writer |
 
 **The differential trace harness (built first, phase 0).** A Godot tool (`tools/trace_export.gd`) runs a scenario
 (seed, game options, scripted or bot inputs) and writes, every tick, a hash per system (police, economy, ground war,
@@ -157,7 +160,7 @@ lives in `unity/ProjectSettings/ProjectVersion.txt` and CI reads it.
 | Daylight and sky | basic sky, fixed exposure | physical sky and sun, physical light units, auto-exposure across the day |
 | Indirect light | little or none | Adaptive Probe Volumes (baked per time-of-day set, blended); real-time GI as URP gains it |
 | Night city (San Telmo's windows, lamps, the club's neon) | emissive boxes, a few real lights | emissive materials with bloom, light probes, Forward+ for many lights, light cookies, wet-street reflections |
-| 6,900 buildings, a 32 km map | draw calls are the limit | GPU Resident Drawer and GPU occlusion culling, LOD groups, impostors at distance, SRP Batcher |
+| 6,900 buildings, a 32 km map | not a limit on the owner's PC (D-110 pass: 500–930 draw calls, at most 3.5 ms a frame at p95 at 720p on high); about 17 million primitives a frame at high is the first wall on a weaker GPU | GPU Resident Drawer and GPU occlusion culling, LOD groups, impostors at distance, SRP Batcher |
 | Terrain | baked mesh, vertex colours | Unity Terrain tiles from `data/terrain`, layered triplanar materials, holes for tunnels, detail instancing for grass |
 | Vegetation (jungle, palms, mangroves) | instanced low-poly | GPU-instanced vegetation with wind; SpeedTree-class assets |
 | Sea and the estuary | custom ocean shader | a URP water shader (URP has no built-in water system; HDRP's is not available in URP), with foam, depth colour and shoreline |
@@ -235,10 +238,12 @@ batch builds; screenshots need a real GPU).
 
 ## 12. Phase 0, first steps
 
-1. Record D-110 (the profiling pass) and D-111 (this port) in DECISIONS.md, with this document as the tracker.
+1. **Done.** Record D-110 (the profiling pass) and D-111 (this port) in DECISIONS.md, with this document as the tracker.
 2. `tools/trace_export.gd`: per-tick system hashes and periodic full states from a scripted Godot run.
-3. `sim-cs/` with the solution, `Skyrunner.Sim` (empty but building), `Skyrunner.Sim.Tests`, and a CI lane running
-   `dotnet test`.
-4. `Gd` semantics helpers and `PyRandom` in C#, with tests against values printed by the Godot build (the start of
-   phase 2).
-5. On the owner's PC: create the Unity project at the pinned LTS with URP, and start the phase 1 graphics slice.
+3. **Done.** `sim-cs/` with the solution, `Skyrunner.Sim`, `Skyrunner.Sim.Tests`, and a CI lane running `dotnet test`.
+4. **Started.** `PyRandom`, `NpRandom` and the scalar `Gd` semantics (rounding, wrapping, `int()`, float formatting and
+   parsing, `String.hash`) are in C#, proved against `tests/fixtures/gd_semantics.json`, a table the engine prints
+   (`tools/export_gd_semantics.gd`). Next: `GVec2`/`GVec3`, `RandomNumberGenerator`, `BigNat`/`PyMath`, the
+   insertion-ordered dictionary and `sort_custom`.
+5. On the owner's PC: create the Unity project at the pinned LTS with URP, and start the phase 1 graphics slice. The
+   .NET 10 SDK and Unity Hub are installed there (D-112).
