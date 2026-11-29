@@ -212,6 +212,11 @@ static func _runner(sess: Session, role: String) -> Dictionary:
 			out["trade"]["sites"] = true
 	if sess.logistics != null:
 		out["logistics"] = sess.logistics.view()
+	if sess.investigation != null:  # the district heat the phone's Heat page already shows the runner (D-62's heat map)
+		var dh := {}
+		for z in sess.investigation.district_heat:
+			dh[str(z)] = _r(float(sess.investigation.district_heat[z]))
+		out["district_heat"] = dh
 	if sess.stash_net != null:
 		out["stashes"] = sess.stash_net.stashes.map(func(st): return {"id": st.id, "name": st.name, "x": st.x, "y": st.y,
 			"strip": st.strip, "heat": _r(st.heat), "burned": st.burned})

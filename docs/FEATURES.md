@@ -261,7 +261,8 @@ The README has the short version; [DESIGN.md](DESIGN.md) has how each system wor
 | Living District (P0 gate) | L-6 operations settle while the player is away | Built | DESIGN §68 |  |
 | Living District (P0 gate) | L-7 acceptance A1-A9, P1 perf, N-days balance sim | Built | DESIGN §71; then the owner's G1 playtest |  |
 | After the gate | Org depth: hierarchy, schedules, budgets | Planned | Phase 2 |  |
-| After the gate | Boss desk: worker control, area marking, heat map, ledger tab | Planned |  | D-62 |
+| After the gate | Boss desk: heat map layer on the station map | Built | Org desks only | D-62 · DESIGN §105 |
+| After the gate | Boss desk: worker control, area marking, ledger tab | Planned |  | D-62 |
 | After the gate | Detail levels (tick_full / tick_aggregate) | Half done | Both ticks exist (L-6); no district runs on the aggregate one yet | D-68 |
 | After the gate | Co-op authority: who's boss, disconnects, simultaneous orders | Planned | Phase 6 |  |
 
