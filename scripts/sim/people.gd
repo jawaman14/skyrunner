@@ -14,6 +14,7 @@ extends RefCounted
 
 const WALK_M := 600.0  ## a post further than this is driven to
 const SETTLED_S := 600.0  ## hired longer ago than this: already at the post when first seen
+const WARM_EDGES := 6  ## road edges checked a tick ahead of need (about 2 ms; the network is warm within half a minute)
 
 var sess
 var bodies := {}  ## worker id -> Agent
@@ -21,6 +22,7 @@ var _requested := {}
 var halted := {}  ## current route obstructed: retain the last valid position
 var blocked := {}  ## worker id -> failed physical travel reason, independent of payroll work
 var _access: SiteAccess
+var _warm := false  ## every road edge's access check is cached
 var _post := {}  ## worker id -> the post key the body is at or on its way to
 
 
@@ -85,6 +87,14 @@ func _spot(p: Vector2, w: Dictionary, gap: float) -> Vector2:
 		dir = (g.nodes[g.adj[n][0][0]] - at).normalized()
 	var side := dir.orthogonal() * (1.5 if h % 2 == 0 else -1.5)
 	return at + dir * (3.0 + float((h / 2) % 6) * gap) + side
+
+
+## Every tick: check a few road edges ahead of the first drive, so no single tick pays for the whole network.
+func warm() -> void:
+	if _warm or not Agent.ENABLED or sess.ground == null or sess.ground.graph == null:
+		return
+	if _access == null: _access = SiteAccess.new(sess.world, sess.world.site_records())
+	_warm = _access.warm_vehicle_edges(sess.ground.graph, WARM_EDGES)
 
 
 func update(dt: float) -> void:
@@ -241,6 +251,7 @@ func restore(data: Dictionary) -> void:
 	blocked.clear()
 	halted.clear()
 	_access = SiteAccess.new(sess.world, sess.world.site_records())
+	_warm = false
 	for row in data.get("bodies", []):
 		if not row is Dictionary: continue
 		var id := str(row.get("id", ""))

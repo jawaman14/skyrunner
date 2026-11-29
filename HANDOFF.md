@@ -55,9 +55,9 @@ write it down. Nothing else is needed after a cut-off: the baton says where work
 | | |
 |---|---|
 | **Holder** | Claude, the only agent: the owner removed Codex from the process (12 November, D-98). Claude merges its own PRs, risk class included, under D-91 (CI green on the head, every finding fixed and answered, its own diff read), and holds every lane. |
-| **Task** | The mechanics tree's unfinished and planned items, in order (owner, 29 November). Merged through #570 (endings, succession); the heat map (DESIGN 105) is the open slice. Next: D-62's worker control and area marking, worker schedules, story ventures (D-77), the map rebuild's remaining steps. |
-| **Branches / PRs** | `ccr-959fb031-mf68as` (cloud session): the heat-map PR. Check open PRs before starting a slice. |
-| **Next step** | Merge the ammo-screens PR on green CI. Then from the tree: graphics (screenshots before and after), and each DESIGN section's "Not yet". Owner questions open: the takeover's "quarter of his cash" (DESIGN 80), succession (D-82), what renown and trust unlock at boss level (51.8). |
+| **Task** | The Unity port (D-111, owner 29 November): phase 0 of docs/UNITY_PORT.md (the Godot trace exporter, `sim-cs/` with a `dotnet test` lane, the Unity project at the pinned LTS on the owner's PC for the phase 1 graphics slice). The mechanics tree is on hold for the port; the Godot sim freezes for new mechanics once phase 3 starts. |
+| **Branches / PRs** | `ccr-959fb031-mf68as` (cloud session): the profiling pass and the port plan. Check open PRs before starting a slice. |
+| **Next step** | Merge the profiling/port-plan PR on green CI, then phase 0. The owner's calls: the defaults in UNITY_PORT.md section 11, and the phase 1 graphics gate. |
 | **Codex task** | None: Codex is removed from the process (D-98). |
 | **Watch out** | The Codex review bot may still post on PRs until its GitHub connector is removed (it fails on usage limits); answer every thread before merging (`ci_then_merge` refuses an unanswered one). Breakaway holds `Session.save()` while a window is open. |
 
@@ -175,6 +175,8 @@ TTS follow-up (14 Oct): after the owner reported that the game was still invisib
 
 ## Log
 
+- **2026-11-29 - Claude:** the profiling pass (D-110, `tools/map_profile.gd`) and its first find, a 1.6 s stall on the
+  first worker drive, spread out; the owner chose the Unity port for graphics (D-111): the plan is docs/UNITY_PORT.md.
 - **2026-11-29 - Claude:** the boss desk's heat map (D-62, DESIGN 105): a `heat` layer on the station map, district
   tints and stash halos, carried in the runner snapshot.
 - **2026-11-24 - Claude:** succession, second part (DESIGN 101): a new number two named after Lalo takes the seat; the

@@ -398,6 +398,19 @@ with every round our squads fight and every shot on foot (their fire falls to 75
 (their speed falls to 75%); the armourer and the dealership's shop put them right for a price. Open: wear by weapon type and by
 truck, the pilot's own car, breakdowns on the road, storage wear.
 
+## Unity port (owner, 29 November)
+
+The owner chose to port to Unity for graphics the Godot beta's look can't reach (D-111), after a profiling pass of the
+32 km map (D-110). The plan, phases and gates: [UNITY_PORT.md](UNITY_PORT.md). In short: the simulation is transliterated
+to a plain C# library and proved seed for seed against the fixtures and a per-tick trace of the Godot game; the
+presentation is rebuilt in Unity's URP; a graphics slice with an owner gate comes before the simulation port is committed.
+
+- **D-110, the profiling pass:** `tools/map_profile.gd` (sim cost per tick, render counters per camera stop, float32
+  precision at the map's corner). Its first run found a 1.6 s stall the first time a worker drove anywhere (cold road
+  access checks), now spread over the first half-minute of play.
+- **Phase 0 next:** the Godot trace exporter, `sim-cs/` with a `dotnet test` CI lane, the Unity project at the pinned LTS.
+- **While it runs:** the Godot sim takes no new mechanics once phase 3 starts, and Godot gets no more graphics work.
+
 ## Human release gates and owner decisions (#326)
 
 - **Gates only a person can pass:** exported Windows and macOS walkthroughs; physical controller and four-resolution visual
@@ -405,7 +418,7 @@ truck, the pilot's own car, breakdowns on the road, storage wear.
   functional-site walk and drive; moving and dense-scene performance captures; radio recordings and third-party asset licensing.
 - **Decisions still open:** none from this list; see [DECISIONS.md](DECISIONS.md) for every open row.
 - **Decided:** strips (change them), the freeze (removed), #367 (closed for #374); on 18 Oct the HAR hill (flatten it),
-  flight skill (optional bonus goals), the AI knowledge policy (only what a human would see), the engine (stay on Godot),
+  flight skill (optional bonus goals), the AI knowledge policy (only what a human would see), the engine (stay on Godot; superseded on 29 Nov by D-111, the Unity port),
   Rafa's empire (half survives), the 52 epics (the agents rank them), Codex's unattended turns (keep them).
 
 ## Open technical items

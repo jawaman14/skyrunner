@@ -696,6 +696,7 @@ func _think(o: String) -> void:
 
 
 func update(dt: float) -> void:
+	people.warm()
 	_t += dt
 	if _t < 1.0:
 		return

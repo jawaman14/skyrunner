@@ -53,7 +53,7 @@ document but never given a roadmap section or an issue, and the 12 October roadm
 | D-36 | 2026-10-18 | The AI police and rivals know only what a human in their seat would see (radar, sightings, tips, informants) | done | #551 (DESIGN 85; the street war; the air side keeps its own sensor model) |
 | D-37 | 2026-10-18 | HAR: flatten the hill on the approach to runway end 0 so both ends work | done | #514 |
 | D-38 | 2026-10-18 | Flight skill (landings, short strips, approaches) gives optional bonus goals in the story; it never blocks a chapter | done | #513 |
-| D-39 | 2026-10-18 | Stay on Godot; the Unity proposal is dropped | done | #326 |
+| D-39 | 2026-10-18 | Stay on Godot; the Unity proposal is dropped | superseded | #326 · D-111 |
 | D-40 | 2026-10-18 | Claude captures screenshots of #373 (scenery) and #374 (period vehicles) for the owner to approve before they merge | done | #373, #374 |
 | D-41 | 2026-10-18 | The owner approved #374's period vehicles from the screenshots ("Approve") | done | #374 |
 | D-42 | 2026-10-18 | The owner approved #373's scenery redesign from the screenshots ("Approve") | done | #373 |
@@ -124,3 +124,5 @@ document but never given a roadmap section or an issue, and the 12 October roadm
 | D-107 | 2026-11-24 | Rebuild the road vehicles from the era's manufacturing dimensions (length, width, height, wheelbase, the shell's proportions) | done | ROADMAP: Next: presentation layers (owner's pick) |
 | D-108 | 2026-11-24 | Restyle the people: clothes and models by faction from the owner's style guide image, in a 1980s Miami-crime look (the owner's reference: Vice City-style NPCs); lifts D-75's pause on the fashion layer for this | in-pr | ROADMAP: Next: presentation layers (owner's pick) |
 | D-109 | 2026-11-24 | Until the factions' style guide image is shared, use our own Vice City-style palettes for the people | done | ROADMAP: Next: presentation layers (owner's pick) |
+| D-110 | 2026-11-29 | Add a profiling pass of the 32 km map (frame time, draw calls, sim cost per tick) before any engine decision rests on performance | in-pr | ROADMAP: Unity port (owner, 29 November) |
+| D-111 | 2026-11-29 | Start the Unity port, for graphics the Godot beta's look can't reach; first plan in depth what can be leveraged in graphics, mechanics and the rest (supersedes D-39) | planned | ROADMAP: Unity port (owner, 29 November) |
