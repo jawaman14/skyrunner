@@ -33,7 +33,7 @@ func test_all_nonflying_seats_build_layer_controls_and_keep_map_within_small_win
 		viewport.add_child(app)
 		app.setup(LocalLink.new(session, role, false), role, session.world)
 		for i in 3: await Engine.get_main_loop().process_frame
-		check_eq(app.layer_buttons.size(), 3, role + " layer controls")
+		check_eq(app.layer_buttons.size(), 4, role + " layer controls")
 		check(app.map.get_global_rect().end.x <= 1024.1 and app.map.get_global_rect().end.y <= 768.1, role + " map remains inside viewport")
 		app.layer_buttons.operations.grab_focus()
 		await Engine.get_main_loop().process_frame
@@ -85,3 +85,33 @@ func test_layer_controls_fit_supported_sizes_and_refresh_open_palettes() -> void
 	app.free()
 	viewport.free()
 	session.dispose()
+
+
+
+## The heat map (D-62): the runner's desks see each district glow by its market's heat, from the snapshot's district heat over the
+## turf outlines; nothing for a district with none; its own layer; not on the law's side.
+func test_the_heat_layer_reads_district_heat_over_the_turf() -> void:
+	var s := {"side": "runner", "district_heat": {"west": 60.0, "sea": 0.0},
+		"ground": {"territories": {"a": {"name": "A", "market": "west", "center": [0, 0], "bounds": [0, 0, 1000, 1000]},
+			"b": {"name": "B", "market": "sea", "center": [5000, 0], "bounds": [5000, 0, 1000, 1000]}}},
+		"stashes": [{"id": "x", "x": 100.0, "y": 100.0, "heat": 55.0, "burned": false}]}
+	var rows: Array = StationMap.heat_rows(s)
+	check_eq(rows.size(), 1, "only the district with heat")
+	check(rows[0].name == "A" and is_equal_approx(float(rows[0].heat), 60.0), "its market's heat")
+	var map := StationMap.new()
+	check(map.layers.heat, "on by default")
+	map.set_layer("heat", false)
+	check(not map.layers.heat, "and a layer of its own")
+	map.free()
+	check(StationMap.heat_rows({"side": "runner"}).is_empty(), "no heat in the snapshot: nothing")
+
+
+func test_the_runner_snapshot_carries_district_heat() -> void:
+	var sess := Session.new({"seed": 3, "map_seed": MapCity.SEED, "location": "HAR", "features": Session.SANDBOX_FEATURES, "court": true})
+	if sess.investigation == null:
+		sess.dispose()
+		return
+	sess.investigation.district_heat["west"] = 42.0
+	var snap: Dictionary = Snapshot.build(sess, Roles.BOSS)
+	check(snap.get("district_heat") is Dictionary and is_equal_approx(float(snap.district_heat.west), 42.0), "the boss's desk sees it")
+	sess.dispose()

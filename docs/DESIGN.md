@@ -3033,3 +3033,20 @@ in the parity set; no random draws).
 - **Saved** in the story (`ending`, `ended_at`); a finished save from before has none and is asked.
 
 Not yet: anything the years change in the sandbox (prices, headlines, the period's look); a scene for each ending.
+
+## 105. The heat map on the boss desk (D-62)
+
+D-62's boss desk asks for worker control, area marking, a heat map and a ledger tab. The heat map is the first of them
+built: a fourth `StationMap` layer, `heat`, beside terrain, roads and turf, read-only and drawn from what the sim already holds
+(no switch, no new state, no random draws).
+
+- **Districts.** Each territory whose market carries district heat (`Investigation.district_heat`, keyed by market, section 48)
+  is tinted over its bounds, deeper with more heat, and labelled `heat N%`. `StationMap.heat_rows()` lists them.
+- **Stashes.** An unburned stash on 10 heat or more draws a four-ring halo, `HEAT_HALO_M` (1.8 km) across, warmer as its case
+  file grows.
+- **Who sees it.** The organisation's desks only; the law side's map leaves the layer out, since it reads the case files
+  directly.
+- **Over the network.** The runner snapshot carries `district_heat` (market to heat, rounded), so a remote seat's map draws the
+  same layer.
+
+Not yet: worker control, area marking and the ledger tab (the rest of D-62); heat on aircraft tracks.

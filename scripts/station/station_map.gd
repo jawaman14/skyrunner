@@ -14,10 +14,10 @@ var zoom_level := 0
 var view_center := Vector2.ZERO
 var _panning := false
 
-const LAYERS := {"operations": "Operations", "people": "People / logistics", "intelligence": "Intelligence"}
+const LAYERS := {"operations": "Operations", "people": "People / logistics", "intelligence": "Intelligence", "heat": "Heat"}
 const ITEM_LAYER := {"jobs": "operations", "units": "operations", "boats": "people", "bales": "people", "stashes": "people", "trucks": "people", "people": "people",
 	"intel": "intelligence", "spotters": "intelligence", "radars": "intelligence", "df": "intelligence", "jammed": "intelligence", "tips": "intelligence", "tracks": "intelligence"}
-var layers := {"operations": true, "people": true, "intelligence": true}
+var layers := {"operations": true, "people": true, "intelligence": true, "heat": true}
 var snap = null
 var role := ""
 var sel_unit = null
@@ -187,6 +187,7 @@ func _draw() -> void:
 				var c: Array = HQ.ZONE_CENTRE[patrol]
 				_circle(c[0], c[1], 5600, Color(0.4, 0.6, 1), 3.0)
 	_draw_turf()
+	_draw_heat()
 	if snap.get("side") == "law":
 		_draw_law()
 	else:
@@ -296,6 +297,55 @@ static func turf_rows(g: Dictionary) -> Array:
 			"bounds": Rect2(float(b[0]), float(b[1]), float(b[2]), float(b[3])) if b is Array and b.size() >= 4 else null,
 			"leader": lead.leader, "share": lead.share})
 	return out
+
+
+## The heat map (D-62: "heat visualisation" on the boss's desk): each district glows by the heat its market carries (the district
+## heat the Heat page shows), and every warm stash house wears a halo as wide and red as it is hot. The runner's desks only: the
+## law sees its own case files. Its own layer, "Heat".
+const HEAT_HALO_M := 1800.0  ## a stash's halo at heat 100
+
+
+## The heat rows: [{center, bounds, heat 0..100}] from a snapshot's district heat over the turf outlines (by the district's market).
+static func heat_rows(s: Dictionary) -> Array:
+	var out: Array = []
+	var dh = s.get("district_heat")
+	var g = s.get("ground")
+	if not (dh is Dictionary) or not (g is Dictionary) or not (g.get("territories") is Dictionary):
+		return out
+	for key in g.territories:
+		var a: Dictionary = g.territories[key]
+		var h := float(dh.get(str(a.get("market", "")), 0.0))
+		if h <= 0.0:
+			continue
+		var b = a.get("bounds")
+		var c: Array = a.get("center", [0.0, 0.0])
+		out.append({"name": str(a.get("name", key)), "center": Vector2(float(c[0]), float(c[1])), "heat": h,
+			"bounds": Rect2(float(b[0]), float(b[1]), float(b[2]), float(b[3])) if b is Array and b.size() >= 4 else null})
+	return out
+
+
+func _draw_heat() -> void:
+	if not layers.heat or snap.get("side") == "law":
+		return
+	for row in heat_rows(snap):
+		if row.bounds == null:
+			continue
+		var r: Rect2 = row.bounds
+		var a := w2m(r.position.x, r.end.y)
+		var b := w2m(r.end.x, r.position.y)
+		var t := clampf(float(row.heat) / 100.0, 0.0, 1.0)
+		draw_rect(Rect2(a, b - a).abs(), Color(1.0, 0.45 - 0.35 * t, 0.1, 0.06 + 0.30 * t), true)
+		_text(row.center.x, row.center.y - 600.0, "heat %d%%" % int(round(float(row.heat))), Color(1.0, 0.55, 0.3, 0.9))
+	for sh in (snap.get("stashes", []) as Array):
+		var h := float(sh.get("heat", 0.0))
+		if bool(sh.get("burned", false)) or h < 10.0:
+			continue
+		var t := clampf(h / 100.0, 0.0, 1.0)
+		var rad := HEAT_HALO_M * (0.35 + 0.65 * t)
+		var px := rad / (2 * World.HALF) * side() * float(ZOOM[zoom_level])
+		for k in 4:  # a soft glow: rings fading outward
+			var f := 1.0 - float(k) / 4.0
+			draw_circle(w2m(float(sh.x), float(sh.y)), px * (0.4 + 0.6 * (1.0 - f)), Color(1.0, 0.25, 0.1, 0.07 + 0.12 * t * f))
 
 
 ## Districts tinted by who holds them: a faint fill and outline in the holder's colour, the name and the share.
