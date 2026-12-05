@@ -10,3 +10,6 @@
 deploy/Dockerfile text eol=lf
 deploy/**/*.service text eol=lf
 deploy/**/*.yml text eol=lf
+
+# the parity trace is compared byte for byte with what Linux writes
+tests/fixtures/trace_open.txt text eol=lf
