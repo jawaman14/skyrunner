@@ -122,6 +122,81 @@ const JSON_VALUES := [0, -1, 9223372036854775807, -9223372036854775807 - 1, true
 const JSON_FLOAT_VALUES := [[1.0, 0.5, -0.0], {"b": 2.5, "a": 1.0}]
 const JSON_INDENTS := ["", "  ", "\t"]
 
+## The prototype's helpers (scripts/util/py.gd, py_math.gd, big_nat.gd): GDScript, not the engine, but run by it, and
+## nothing else pins them down. Their maths is exact (BigNat) or plain IEEE arithmetic, so none of these cases goes
+## through printf: every platform prints the same rows. Finite values of 2^1023 and above are left out: PyMath.frexp
+## divides by pow(2, 1024), which is inf, and never returns. Subnormals are built by multiplying: the literal parser
+## reads 5e-324 or 1e-310 as 0.
+## sorted_by (stable merge sort), min_by and max_by (the first best) over items 0..n-1 keyed by these lists.
+const PY_KEYS := [
+	[3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9, 3, 2, 3, 8, 4, 6, 2, 6, 4, 3, 3, 8, 3, 2, 7, 9, 5, 0, 2, 8, 8, 4, 1, 9, 7],
+	[3, 1.0, 1, 2.5, -0.0, 0.0, 1, 3.0, 2, -0.0],
+	[2.0, NAN, 1.0, NAN, 0.5, 3.0, -1.0],
+	["b", "a", "B", "", "ab", "é", "e", "🙂", "～", "a", "b"],
+	[-1e300, 1e300, INF, -INF, 0.30000000000000004, 0.3, (1e-300 * 5e-24), 0.0, -INF, 1e300],
+	[7], [],
+]
+const PY_SUMS := [[0.1, 0.2, 0.3], [1e16, 1.0, -1e16], [1, 2.5, 3], [], [1e308, 1e308, -1e308]]
+const PY_IDIV := [[7, 2], [-7, 2], [7, -2], [-7, -2], [6, 3], [-6, 3], [0, 5], [-1, 360], [9223372036854775807, 2],
+	[-9223372036854775807 - 1, 2], [1, 9223372036854775807], [-1, -9223372036854775807 - 1]]
+const PY_WRAP180 := [0.0, 180.0, -180.0, 190.0, -190.0, 360.0, 540.0, -540.0, 179.9999, 1e-20, -1e-20, 720.5, -0.0,
+	359.0, 1e10, NAN]
+const PY_CLAMP := [[5.0, 0.0, 10.0], [-1.0, 0.0, 10.0], [11.0, 0.0, 10.0], [5.0, 10.0, 0.0], [NAN, 0.0, 1.0],
+	[-0.0, 0.0, 1.0], [0.0, -0.0, 1.0]]
+const PY_ANGLES := [0.0, 1.0, PI, -PI / 2.0, 0.5, 1e-10, 123.456, TAU, -1e300, 57.29577951308232]
+const PY_ROUND_N := [[2.675, 2], [0.125, 2], [0.375, 2], [1.005, 2], [2.5, 0], [-2.5, 0], [3.5, 0], [-0.4, 0],
+	[0.5, 0], [1234.5678, -2], [1250.0, -2], [1350.0, -2], [-1250.0, -2], [15.0, -1], [7.0, -1], [0.0, 3], [-0.0, 3],
+	[1e300, 2], [1e-300, 2], [123456789.987654321, 5], [1.0 / 3.0, 10], [2.0 / 3.0, 16], [0.1 + 0.2, 17],
+	[0.1 + 0.2, 15], [1e22, 0], [123456789.123456789, 10], [9.995, 2], [99.995, 2], [0.045, 2], [(1e-300 * 5e-24), 22],
+	[1.5, 23], [NAN, 2], [INF, 1], [-INF, 1], [4503599627370497.0, 0], [0.285, 2], [1.15, 1], [2.25, 1], [-2.25, 1],
+	[1e15 + 0.5, 0], [-1e-20, 5], [12345.6789, 4], [0.5, 22], [1e-5, 22]]
+const PY_ROUND_INT := [0.5, 1.5, 2.5, -0.5, -1.5, -2.5, 0.49999999999999994, 2.4999999999999996, 1e15 + 0.5,
+	4503599627370495.5, -0.0, 0.0, 123.456, -7.5, 1e18, -0.6]
+const PY_FMT_DECIMALS := [0, 1, 2, 3, 6, 25]
+const PY_MONEY := [0.0, -0.0, 5.0, 999.0, 999.5, 1000.0, 1234567.891, -1234567.891, 1e15, 12345.678, -0.4, 100000.0,
+	0.125, -999.999, 1e21]
+const PY_F0 := [[7.0, 3], [123.0, 3], [1234.0, 3], [-7.0, 3], [359.6, 3], [0.4, 2], [5.5, 0]]
+const PY_REPR := [(1e-300 * 5e-24), (1e-300 * 1e-10), (1e-300 * 2.2250738585072014e-8), 1e16, 1e22, 1e23, 123456789.0, 0.1 * 3.0, 100.0, 1e-7,
+	1.5e-5, 9007199254740993.0, 0.1, 1e21, 1e-4, 12345678.9, 4.35, 0.29, 2.0 / 3.0, -1.0 / 7.0, 1.7e307]
+const PY_PARSE := ["0.1", "2.675", "1e23", "9007199254740993", "2.2250738585072014e-308", "4.9e-324", "5e-324",
+	"1e-400", "1.7976931348623157e308", "1e308", "1e309", "123.456e-7", "-0.0", "0", "  12.5  ", "+3.25",
+	"1.0000000000000002", "123456789.123456789", "0.000000000000000000001234", "12345678901234567890123", "nan", "-inf",
+	"Infinity", "1e5", "1E5", "1e+5", "1.5e", "6.02214076e23", "99.95", ".5", "5.", "0.30000000000000004", "8.3e-5",
+	"1e-5", "1_000.5", "1,5", "-7"]
+const PY_HYPOT := [[3.0, 4.0], [0.1, 0.2], [1.0, 1.0], [-3.0, 4.0], [0.0, 0.0], [0.0, -5.0], [-0.0, 0.0],
+	[1e-200, 1e-200], [1e200, 1e200], [1e300, 1e-300], [INF, NAN], [NAN, 1.0], [NAN, INF], [-INF, 2.0],
+	[(1e-300 * 5e-24), (1e-300 * 5e-24)], [(1e-300 * 1e-10), (1e-300 * 3e-10)], [0.0, (1e-300 * 1e-20)], [16000.5, -12000.25], [1e10, 1.0], [123.456, 0.001],
+	[1.0, 1e-8], [6.0, 8.0], [0.7, 0.7], [-22627.4, 0.7]]
+const PY_HYPOT3 := [[1.0, 2.0, 2.0], [0.1, 0.2, 0.3], [1e-200, 1e-200, 1e-200], [0.0, 0.0, 0.0], [3.0, 0.0, 4.0],
+	[INF, 1.0, NAN], [NAN, 1.0, 2.0], [-1.5, 2.25, -3.125], [16000.0, 120.5, -16000.0], [(1e-300 * 1e-10), 1.0, 0.0]]
+const PY_LOG1P := [0.0, -0.0, 1e-30, 1.862645149230957e-09, 1e-10, -1e-10, 1e-5, 0.1, -0.1, 0.41421, 0.41422, 0.5,
+	-0.29, -0.2929, -0.3, 1.0, 2.0, 10.0, 1e10, 1e300, -0.5, -0.99, -0.999999, -1.0, -2.0, INF, -INF, NAN, 3e-17,
+	1e-300, 9007199254740992.0, 1e17, (1e-300 * 5e-24), 0.0625, -0.0625, 0.25]
+const PY_FREXP := [1.0, 0.5, 3.0, -3.0, 0.1, 1e300, 1e-300, (1e-300 * 5e-24), (1e-300 * 2.2250738585072014e-8), (1e-300 * 1e-10), 1024.0, 0.75,
+	-0.0001, 4.49423283715579e307]
+const PY_TRUTHY := [null, true, false, 0, 1, -5, 0.0, -0.0, NAN, 0.5, "", " ", "0", [], [0], {}, {0: 0},
+	Vector2(0, 0), Vector2i(0, 0)]
+## No float dictionary keys and no vectors: str() prints those through printf.
+const PY_JSON := [null, true, false, 0, -7, 9223372036854775807, 0.1, -0.0, 1e16, 1e22, 1e-7, 123.0, NAN, INF, -INF,
+	"", "a\"b\\c\n\t/", "é🙂", [], [1, 2.5, "x", null, [true]], {}, {"b": 1, "a": [0.5, {"z": -0.0}], "c": "s"},
+	{1: "x", 2: 2.0}, {true: 1, null: [], "k": {}}]
+const PY_KEEP_LAST := [[[1, 2, 3, 4, 5], 3], [[1, 2], 5], [[], 0], [[1, 2, 3], 0], [[1, 2, 3], 3]]
+## BigNat: a start value, then operations in turn. After each, the number in decimal, what the call returned (the
+## sticky bit, a remainder or null) and its bit length.
+const BIGNAT_SEQS := [
+	[123456789, [["mul_pow10", 30], ["shl", 77], ["div_pow10_sticky", 12], ["shr_sticky", 5], ["div_small", 7],
+		["add_small", 16777215], ["mul_small", 999999937], ["shr_sticky", 24], ["shr_sticky", 23], ["div_pow10_sticky", 40],
+		["shl", 0], ["shr_sticky", 0]]],
+	[0, [["mul_pow10", 5], ["shl", 9], ["add_small", 1], ["shl", 48], ["shr_sticky", 49], ["shr_sticky", 1], ["add_small", 3]]],
+	[9223372036854775807, [["add_small", 1], ["mul_small", 1073741823], ["div_pow10_sticky", 6], ["shr_sticky", 200],
+		["add_small", 16777215], ["shl", 24], ["div_small", 16777216]]],
+	[1, [["mul_pow10", 400], ["div_pow10_sticky", 399], ["shl", 1000], ["shr_sticky", 999], ["mul_pow10", 3],
+		["div_small", 1000000]]],
+]
+## divmod and cmp over pairs, and sub when the first is not smaller.
+const BIGNAT_PAIRS := [[[1, 40], [3, 0]], [[7, 0], [7, 0]], [[5, 0], [9, 0]], [[123456789, 30], [987654321, 12]],
+	[[1, 100], [1, 50]], [[16777216, 0], [16777215, 0]], [[999999999999, 24], [1, 24]], [[0, 0], [5, 3]]]
+
 
 func _initialize() -> void:
 	var t := table()
@@ -296,6 +371,7 @@ static func table() -> Dictionary:
 	_dict_cases(cases)
 	_rect_cases(cases)
 	_json_cases(cases)
+	_py_cases(cases)
 	return {"engine": Engine.get_version_info().string, "cases": cases}
 
 
@@ -425,6 +501,94 @@ static func _json_cases(cases: Array) -> void:
 	for v: Variant in JSON_FLOAT_VALUES:
 		for full: bool in [false, true]:
 			cases.append(["json_stringify_f", [_typed(v), full], JSON.stringify(v, "", true, full)])
+
+
+static func _py_cases(cases: Array) -> void:
+	for keys: Array in PY_KEYS:
+		var items: Array = range(keys.size())
+		var key := func(i: int) -> Variant: return keys[i]
+		var tk: Array = keys.map(_typed)
+		for rev: bool in [false, true]:
+			cases.append(["py_sorted_by", [tk, rev], Py.sorted_by(items, key, rev)])
+		cases.append(["py_min_by", [tk], _typed(Py.min_by(items, key))])
+		cases.append(["py_max_by", [tk], _typed(Py.max_by(items, key))])
+	for xs: Array in PY_SUMS:
+		cases.append(["py_sum_by", [xs.map(_typed)], bits(Py.sum_by(xs, func(x: Variant) -> Variant: return x))])
+	for a: Array in PY_IDIV:
+		cases.append(["py_idiv", a, Py.idiv(a[0], a[1])])
+		cases.append(["py_imod", a, Py.imod(a[0], a[1])])
+	for x: float in PY_WRAP180:
+		cases.append(["py_wrap180", _fbits([x]), bits(Py.wrap180(x))])
+	for a: Array in PY_CLAMP:
+		cases.append(["py_clamp", _fbits(a), bits(Py.clamp(a[0], a[1], a[2]))])
+	for x: float in PY_ANGLES:
+		cases.append(["py_degrees", _fbits([x]), bits(Py.degrees(x))])
+		cases.append(["py_radians", _fbits([x]), bits(Py.radians(x))])
+	for a: Array in PY_ROUND_N:
+		cases.append(["py_round_n", [bits(a[0]), a[1]], bits(Py.round_n(a[0], a[1]))])
+	for x: float in PY_ROUND_INT:
+		cases.append(["py_round_int", _fbits([x]), Py.round_int(x)])
+	for x: float in FORMATTED + [NAN, INF, -INF]:
+		for d: int in PY_FMT_DECIMALS:
+			cases.append(["py_f", [bits(x), d], Py.f(x, d)])
+	for x: float in PY_MONEY:
+		for d: int in [0, 2]:
+			cases.append(["py_money", [bits(x), d], Py.money(x, d)])
+	for a: Array in PY_F0:
+		cases.append(["py_f0", [bits(a[0]), a[1]], Py.f0(a[0], a[1])])
+	for x: float in STR + PY_REPR + [NAN, INF, -INF]:
+		cases.append(["pymath_repr", _fbits([x]), PyMath.repr(x)])
+	for x: float in [NAN, INF, -INF, 0.1, -0.0, 1e22]:
+		cases.append(["py_float_repr", _fbits([x]), Py.float_repr(x)])
+	for s: String in PY_PARSE:
+		cases.append(["pymath_parse", [s], bits(PyMath.parse(s))])
+	for a: Array in PY_HYPOT:
+		cases.append(["pymath_hypot", _fbits(a), bits(PyMath.hypot(a[0], a[1]))])
+	for a: Array in PY_HYPOT3:
+		cases.append(["pymath_hypot3", _fbits(a), bits(PyMath.hypot3(a[0], a[1], a[2]))])
+	for x: float in PY_LOG1P:
+		cases.append(["pymath_log1p", _fbits([x]), bits(PyMath.log1p(x))])
+	for x: float in PY_FREXP:
+		var fe := PyMath.frexp(x)
+		cases.append(["pymath_frexp", _fbits([x]), [bits(fe[0]), fe[1]]])
+	for v: Variant in PY_TRUTHY:
+		cases.append(["py_truthy", [_typed(v)], Py.truthy(v)])
+	for v: Variant in PY_JSON:
+		cases.append(["py_json", [_typed(v)], Py.json(v)])
+	for a: Array in PY_KEEP_LAST:
+		var kept: Array = (a[0] as Array).duplicate()
+		Py.keep_last(kept, a[1])
+		cases.append(["py_keep_last", a, kept])
+	for seq: Array in BIGNAT_SEQS:
+		var n := BigNat.of(seq[0])
+		var steps: Array = []
+		for op: Array in seq[1]:
+			var ret: Variant = null
+			match op[0]:
+				"mul_pow10":
+					n.mul_pow10(op[1])
+				"shl":
+					n.shl(op[1])
+				"mul_small":
+					n.mul_small(op[1])
+				"add_small":
+					n.add_small(op[1])
+				"div_pow10_sticky":
+					ret = n.div_pow10_sticky(op[1])
+				"shr_sticky":
+					ret = n.shr_sticky(op[1])
+				"div_small":
+					ret = n.div_small(op[1])
+			steps.append([n.to_decimal(), ret, n.bit_length()])
+		cases.append(["bignat", seq, steps])
+	for p: Array in BIGNAT_PAIRS:
+		var a := BigNat.of(p[0][0]).shl(p[0][1])
+		var b := BigNat.of(p[1][0]).shl(p[1][1])
+		var dm := BigNat.divmod(a, b)
+		var c := BigNat.cmp(a, b)
+		var diff: Variant = a.copy().sub(b).to_decimal() if c >= 0 else null
+		cases.append(["bignat_pair", p, [a.to_decimal(), b.to_decimal(), c, (dm[0] as BigNat).to_decimal(),
+			(dm[1] as BigNat).to_decimal(), diff]])
 
 
 static func _v2(v: Vector2) -> Array:

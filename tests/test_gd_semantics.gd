@@ -1,7 +1,8 @@
 extends TestCase
 ## tests/fixtures/gd_semantics.json is the engine's number semantics (rounding, wrapping, float formatting and parsing,
-## String.hash) that the C# port's Gd helpers are tested against (skyrunner-unity, docs/UNITY_PORT.md section 5). It must be
-## what this engine prints. The table is Linux's (CI, the parity platform): there every case is compared. Float printing
+## String.hash, sorting, JSON) and the prototype's Py, PyMath and BigNat helpers, which the C# port is tested against
+## (skyrunner-unity, docs/UNITY_PORT.md section 5). It must be what this engine prints. The table is Linux's
+## (CI, the parity platform): there every case is compared. Float printing
 ## (str, %f) goes through the C library's printf, which answers differently on Windows (msvcrt) and other platforms, so
 ## elsewhere those cases are skipped and the rest compared.
 ## After an engine upgrade, or to add cases: godot --headless --script res://tools/export_gd_semantics.gd (on Linux).
@@ -80,5 +81,8 @@ func test_the_table_covers_every_operation_the_port_checks() -> void:
 			"json_float", "string_hash", "hash", "v2_length", "v2_distance_to", "v2_normalized", "v2_move_toward", "v3_length",
 			"v3_cross", "v3_lerp", "rng_seq", "v2_min", "v2_max", "sort_custom", "sort", "dict_ops", "rect2_xywh", "rect2_end",
 			"rect2_grow", "rect2_has_point", "rect2_intersects", "rect2_merge", "rect2_intersection", "v2i_xy", "json_parse",
-			"json_stringify", "json_stringify_f", "json_roundtrip"]:
+			"json_stringify", "json_stringify_f", "json_roundtrip", "py_sorted_by", "py_min_by", "py_max_by", "py_sum_by",
+			"py_idiv", "py_imod", "py_wrap180", "py_clamp", "py_degrees", "py_radians", "py_round_n", "py_round_int", "py_f",
+			"py_money", "py_f0", "pymath_repr", "py_float_repr", "pymath_parse", "pymath_hypot", "pymath_hypot3",
+			"pymath_log1p", "pymath_frexp", "py_truthy", "py_json", "py_keep_last", "bignat", "bignat_pair"]:
 		check(ops.has(op), "no %s cases" % op)
