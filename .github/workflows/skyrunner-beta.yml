@@ -90,6 +90,45 @@ jobs:
           docker stop -t 30 sr
           docker logs sr 2>&1 | grep -a 'saved; shutting down'
 
+  parity-fixtures:
+    name: parity fixtures (Linux)
+    # The differential trace the C# port is checked against (tools/trace_export.gd) is Linux's: the flight model's
+    # sin, cos and atan2 are the C library's. This regenerates it and fails if the committed file differs; the run's
+    # artifact is the file to commit after a deliberate change.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .tools/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
+          key: godot-${{ runner.os }}-x64-${{ env.GODOT_VERSION }}
+      - name: Godot
+        run: echo "GODOT=$(${GAME}/tools/get_godot.sh)" >> "$GITHUB_ENV"
+      - name: Import
+        working-directory: ${{ env.GAME }}
+        run: '"$GODOT" --headless --import >/dev/null 2>&1 || true'
+      - name: Trace the open game, 60 s
+        working-directory: ${{ env.GAME }}
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . --script res://tools/trace_export.gd -- --out res://trace_open.txt 2>&1 | grep -a -v -E '^(WARNING|ERROR|   at)' || true
+          test -s trace_open.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parity-fixtures
+          path: ${{ env.GAME }}/trace_open.txt
+          if-no-files-found: ignore
+      - name: The committed trace is this run's
+        working-directory: ${{ env.GAME }}
+        run: |
+          if ! cmp -s trace_open.txt tests/fixtures/trace_open.txt; then
+            diff <(head -c 200000 tests/fixtures/trace_open.txt) <(head -c 200000 trace_open.txt) | head -20 | cut -c1-300 || true
+            echo "::error::tests/fixtures/trace_open.txt is not what Linux runs; commit this run's parity-fixtures artifact"
+            exit 1
+          fi
+
   export:
     runs-on: ubuntu-latest
     timeout-minutes: 45

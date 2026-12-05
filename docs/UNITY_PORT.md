@@ -246,7 +246,8 @@ batch builds; screenshots need a real GPU).
 ## 12. Phase 0, first steps
 
 1. **Done.** Record D-110 (the profiling pass) and D-111 (this port) in DECISIONS.md, with this document as the tracker.
-2. `tools/trace_export.gd`: per-tick system hashes and periodic full states from a scripted Godot run.
+2. **Done.** `tools/trace_export.gd`: per-tick system hashes and periodic full states from a scripted Godot run; the
+   open game's 60 s trace is `tests/fixtures/trace_open.txt`, Linux's, checked by CI's "parity fixtures (Linux)" job.
 3. **Done.** The `skyrunner-unity` repository (D-113): `sim/` with the solution, `Skyrunner.Sim` and
    `Skyrunner.Sim.Tests`, a CI lane running `dotnet test`, and this repository as its pinned `godot/` submodule.
 4. **Started.** `PyRandom`, `NpRandom` and the scalar `Gd` semantics (rounding, wrapping, `int()`, float formatting and

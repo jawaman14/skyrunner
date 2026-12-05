@@ -31,6 +31,17 @@ over unchanged. Regenerate it only for a deliberate change to the season rules, 
 A v1 `StrategicSave.capture` written once by the game itself (not the Python prototype) and never regenerated. `test_strategic_save.gd`
 restores it and requires every block back as written, so a `VERSION` bump must add a step to `StrategicSave.STEPS` that carries it forward.
 
+## The differential trace (`trace_open.txt`)
+
+The open game (solo, the city map, at HAR, seed 1, the AI pilot flying) for 60 s of game time, as `tools/trace_export.gd`
+writes it: the switches, then a hash of every system's state each tick and every system's full canonical state every 900
+ticks. The C# port (`Skyrunner.Trace` in `skyrunner-unity`, skyrunner-unity ROADMAP A5) runs the same scenario and reports
+the first tick and system that differ. It is Linux's (the flight model calls the C library's sin, cos and atan2): CI's
+"parity fixtures (Linux)" job regenerates it on every run, fails if the committed file differs, and uploads its own as the
+`parity-fixtures` artifact. After a deliberate change to the sim, commit that artifact (`gh run download <run> -n
+parity-fixtures`), never a file made on Windows, and say so in the commit. `tests/test_trace_export.gd` checks the canonical
+form and, on Linux, the first second against this file.
+
 ## Godot semantics (`gd_semantics.json`)
 
 The engine's own answers for the GDScript built-ins whose C# equivalents differ (docs/UNITY_PORT.md section 5): rounding,
