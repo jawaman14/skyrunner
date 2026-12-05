@@ -216,7 +216,8 @@ batch builds; screenshots need a real GPU).
   L2–L10 are built against the C# sim and the Unity presentation, not the Godot renderer.
 - **One slice per PR, as now.** The C# side lands in reviewable slices (one system and its tests per PR), each with its
   parity evidence in the PR body.
-- **The skyrunner MCP** gains tools for `dotnet test`, the trace harness and Unity batch builds, in its own repository.
+- **No MCP server.** The skyrunner MCP was retired (D-115); `dotnet test`, the trace harness and Unity batch builds run
+  directly and in CI.
 
 ## 10. Risks
 

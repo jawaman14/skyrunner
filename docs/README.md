@@ -46,10 +46,7 @@ current are in [archive/](archive/). They are kept as records, not as instructio
 | Document | What it is |
 |---|---|
 | [../AGENTS.md](../AGENTS.md) | The rules for every contributor, human or agent (`CLAUDE.md` imports it) |
-| [PIPELINE.md](PIPELINE.md) | The path from an issue to `main`: who does what, review, CI, merge |
 | [../HANDOFF.md](../HANDOFF.md) | The durable branch checkpoint between sessions |
-| [COLLABORATION_SCORE.md](COLLABORATION_SCORE.md) | The shared Claude and Codex score of verified outcomes |
-| [../tools/mcp/README.md](../tools/mcp/README.md) | The MCP connection for Claude and Codex |
 | [../tests/fixtures/README.md](../tests/fixtures/README.md) | Which test fixtures are frozen and which are Godot golden files |
 
 ## Art, assets and licences
@@ -66,7 +63,6 @@ current are in [archive/](archive/). They are kept as records, not as instructio
 
 | Document | What it is |
 |---|---|
-| [../tools/mcp/COLLABORATION.md](../tools/mcp/COLLABORATION.md) | The board protocol for Claude and Codex (the full text is in the skyrunner-mcp repository) |
 | [../assets/radio/README.md](../assets/radio/README.md) | The real 1979-86 radio excerpts, their sources and licence terms |
 | [../assets/props/README.md](../assets/props/README.md) | The prop models and where they come from |
 | [../README.md](../README.md), [../CLAUDE.md](../CLAUDE.md) | The project README, and the file that imports AGENTS.md |
