@@ -4,7 +4,7 @@ Every decision the owner makes, in one place, each tied to where its work is tra
 uncle storyline (decided 12 October) was found missing from every work list: it was recorded in HANDOFF.md and the triage
 document but never given a roadmap section or an issue, and the 12 October roadmap refresh (#370) was never merged.
 
-**Rules** (also in [PIPELINE.md](PIPELINE.md), "Owner decisions: the ledger"):
+**Rules** (also in [AGENTS.md](../AGENTS.md), "Owner decisions: the ledger"):
 
 1. The agent who hears a decision adds a row here **in the same session**, in the owner's words where they matter.
 2. Every row says where its work is tracked: a `ROADMAP: <section heading>` that exists in [ROADMAP.md](ROADMAP.md), or a
@@ -128,4 +128,5 @@ document but never given a roadmap section or an issue, and the 12 October roadm
 | D-111 | 2026-11-29 | Start the Unity port, for graphics the Godot beta's look can't reach; first plan in depth what can be leveraged in graphics, mechanics and the rest (supersedes D-39) | in-pr | ROADMAP: Unity port (owner, 29 November) |
 | D-112 | 2026-11-29 | Port order: the C# base first (`sim-cs/`, its `dotnet test` lane, `PyRandom` and the Godot-semantics helpers), then the Unity URP project and the graphics slice on the owner's PC; install the .NET SDK and Unity Hub there | done | ROADMAP: Unity port (owner, 29 November) |
 | D-113 | 2026-11-29 | The Unity version gets its own repository, `jawaman14/skyrunner-unity`: the C# sim (`sim-cs/` moves there as `sim/`, with its history) and the Unity project, with this repository as its pinned `godot/` submodule; the engine-printed fixtures and their exporters stay here (replaces UNITY_PORT.md section 11's default 2) | done | ROADMAP: Unity port (owner, 29 November) |
-| D-114 | 2026-12-05 | Remove the Auto-merge workflow's `pull_request_target` trigger (GitHub now refuses it on public repositories by default, and its startup failure on every PR blocked `github_pr_merge`); merge #575 with `gh pr merge` meanwhile; check whether the skyrunner MCP is still needed | in-pr | #576 |
+| D-114 | 2026-12-05 | Remove the Auto-merge workflow's `pull_request_target` trigger (GitHub now refuses it on public repositories by default, and its startup failure on every PR blocked `github_pr_merge`); merge #575 with `gh pr merge` meanwhile; check whether the skyrunner MCP is still needed | done | #576 |
+| D-115 | 2026-12-05 | Retire the skyrunner MCP and the two-agent tooling: `.mcp.json`, `tools/mcp/`, the board scripts in `tools/collab/`, the MCP CI jobs and the Auto-merge workflow go; AGENTS.md's merge rule becomes CI green on the exact head, every thread answered, `gh pr merge --match-head-commit`; PIPELINE.md and COLLABORATION_SCORE.md move to the archive; the skyrunner-mcp repository is archived | in-pr | #577 |

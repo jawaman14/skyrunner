@@ -30,6 +30,8 @@ Dated reports, audits, reviews and planning snapshots. They describe the project
 | [WORKER_MAP_PORT_2026-10-09.md](WORKER_MAP_PORT_2026-10-09.md) | 9 Oct | The worker map port |
 | [AGENT_WORK_SPLIT.md](AGENT_WORK_SPLIT.md), [AI_WORK_ALLOCATION.md](AI_WORK_ALLOCATION.md) (and its CSVs) | 11 Oct | The Claude and Codex work split, imported from Google Docs (now in AGENTS.md and the roadmap) |
 | [CLAUDE_ROLE_HANDOFF.md](CLAUDE_ROLE_HANDOFF.md) | 12 Oct | A handoff for taking over the Claude seat |
+| [PIPELINE.md](PIPELINE.md) | 11 Oct - 5 Dec | The two-agent pipeline: board, lanes, review tiers, merge queue (retired by D-115) |
+| [COLLABORATION_SCORE.md](COLLABORATION_SCORE.md) | 11 Oct | The shared Claude and Codex score of verified outcomes |
 | [PROJECT_TRIAGE_2026-10-12.md](PROJECT_TRIAGE_2026-10-12.md) | 12 Oct | The project triage: the four programs, the 52 design epics, the uncle storyline (§8.5) |
 | [TURF_WAR_EXPANSION_DESIGN_2026-10-14.md](TURF_WAR_EXPANSION_DESIGN_2026-10-14.md), [TURF_WAR_EXPANSION_PLAN_2026-10-14.md](TURF_WAR_EXPANSION_PLAN_2026-10-14.md) | 14 Oct | The turf-war expansion design and plan (built in #378 and #404) |
 | [GAMEPLAY_CATALOG.md](GAMEPLAY_CATALOG.md) | 18 Oct | A feature map and function index of one working tree (a snapshot; the code is the index now) |

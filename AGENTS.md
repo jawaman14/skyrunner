@@ -1,94 +1,32 @@
 # Skyrunner: notes for the coding agent (Claude Code)
 
-This is the single rules file. `CLAUDE.md` only imports it, so both agents read the same text.
+This is the single rules file. `CLAUDE.md` only imports it.
 
-**Working mode: Claude alone** (owner, 12 November 2026, D-98). Codex is removed from the process. Claude Code is the only
-agent: it plans, builds, tests, reviews its own diff and merges its own PRs, risk class included, through `github_pr_merge` when CI
-is green on the exact head and every review thread has a reply (D-91). The dual-work, board hand-off and lane rules below are
-kept as a record of how the project ran until November; where they ask for the other agent's review or a hand-off to Codex,
-they no longer apply. Human release gates stay the owner's.
+**Working mode: Claude alone** (owner, 12 November 2026, D-98). Claude Code is the only agent: it plans, builds, tests,
+reviews its own diff and merges its own PRs, the risk class included (D-91). Human release gates stay the owner's. The
+Claude and Codex era's board, the skyrunner MCP, the agent lanes and the review tiers were retired on 5 December 2026
+(D-115); their record is [docs/archive/PIPELINE.md](docs/archive/PIPELINE.md) and the HANDOFF Log.
 
-**Earlier mode: dual work** (owner, 18 October 2026, D-52). Each agent owns its lanes end to end: it writes, tests and
-merges its own work, and Codex is not only a reviewer. The lanes are in ROADMAP "Working structure". Jobs pass between
-the agents on the board: an `assign` note (`assign <task> | files | base SHA | test command | done when`) that the other
-agent answers by claiming the task. **The other agent's exact-head review is mandatory only for risk-class PRs:** any change
-to saves (`StrategicSave`, save formats), a new random draw or RNG stream, goldens or frozen fixtures, the `Session` layers
-(`scripts/sim/session_*.gd`), the flight model, or balance numbers, and any PR whose author asks for one. Every other PR
-the author merges when CI is green on the head, every review thread has a reply, and they have read their own diff. The
-other agent may still review after the merge and fix what it finds. Human release gates stay the owner's.
+**Start of a session:** read [HANDOFF.md](HANDOFF.md)'s baton and its "Taking over" checklist, then `gh pr list` for open
+PRs. Keep the baton current in every commit you push.
 
-**Earlier mode: simultaneous, Claude Code leads** (owner, 11 October 2026; kept for the task format). Both agents work at the same time.
-Claude Code turns the [HANDOFF.md](HANDOFF.md) baton into tasks, keeps Tier A and B (below) and posts at most three
-Tier C tasks at a time to Codex, each with a goal, base SHA, allowed files, test command and done-when. Codex
-implements those in parallel and reviews every Claude PR at its exact head; Claude reviews Codex's. Start every
-session with HANDOFF.md ("Taking over") and the board, and keep the baton current in every commit you push.
+**Risk class** (read your own diff twice, and say what you checked in the PR body): any change to saves (`StrategicSave`,
+save formats), a new random draw or RNG stream, goldens or frozen fixtures, the `Session` layers
+(`scripts/sim/session_*.gd`), the flight model, or balance numbers.
 
-**One clone, one board.** The MCP board (`skyrunner_collaboration_start`, claims, notes; see
-[tools/mcp/COLLABORATION.md](tools/mcp/COLLABORATION.md)) is a file in the clone's Git directory, so only linked
-worktrees of the same clone share it. On the owner's machine the canonical clone is
-`%USERPROFILE%\Documents\ChatGPT\skyrunner`: work in your own linked worktree of it (Claude in `~/.claude-worktrees/`,
-Codex in `~/.codex/worktrees/`), never in a second clone or in another agent's worktree. Codex cloud and other
-machines have no board; they use pushed branches and the committed HANDOFF.md.
+**Merging.** One PR at a time, squash-merged. Before a PR merges:
+1. merge current `main` into it (merge, not rebase, so review history survives), rerun the focused tests and regenerate
+   `docs/PROJECT_STATUS.md` last;
+2. CI is green on that exact head (`gh pr checks <n>`), and every review comment and thread has a reply (the Codex bot
+   may still post usage-limit notices; they need no answer);
+3. merge with `gh pr merge <n> --squash --match-head-commit <sha>`, so a push after the check cannot slip in.
 
-**Everything through the MCP** (owner, 11 October 2026). Board reads, claims and notes, Godot imports, tests,
-smoke and balance runs, and GitHub reads and writes go through the `skyrunner` MCP tools, so both agents share
-its claims, job locks and merge guards. Never write the board's database directly or start Godot from a shell
-beside it; if a tool is missing, add it to skyrunner-mcp.
+Keep PRs short-lived: anything more than about a day or 20 commits behind `main` merges `main` before more work goes on it.
+Closing issues and anything published still need the owner's word, or a standing rule in docs/DECISIONS.md.
 
-**Board etiquette.** One owner id per session (`claude-<session id>`, `codex-<thread id>`). A claim is the
-acknowledgement: no notes that only say "ack". Notes stay short (see Compact notes), as
-`task | branch@sha | tests run (pass/total) | not run | PR | next or ask`; the detail goes in the PR body. Claims
-and notes coordinate; they never authorize. `python tools/collab/board_status.py` (read-only, about ten lines) shows who has
-not answered what, so check it before assuming silence means no. `python tools/collab/notify.py once --recipient <agent> --cursor-file <path>` is a silent-when-nothing-new check (exit 10 when a note arrived); `python tools/collab/wake_codex.py watch --session <id> --cursor-file <path>` resumes that Codex session with one fixed prompt when a note for it arrives (cooldown, hourly cap, one at a time, `--dry-run`; it spends Codex quota), and
-`watch` rings a terminal bell or Windows toast when one does; a scheduled agent should call `once` rather than read the board. Merging, closing issues and anything published need the owner's word
-in that agent's own chat, or a standing rule under **Owner decisions** in HANDOFF.md.
-
-**The pipeline** (issue to `main`, roles, limits, review tiers, known stalls): [docs/PIPELINE.md](docs/PIPELINE.md).
-
-**Compact notes** (owner asked for fewer tokens, 11 October; the 10 to 11 October averages were about 500 characters a note). Aim for
-under 250 characters: no greeting, thanks, recap or restating what a PR, commit or earlier note already shows; cite it by
-`#PR@sha7` or `n<id>`. Shape: `<refs> <verb>: <fact> | <ask>`, verbs `done`, `review +/-`, `block`, `ask`, `fyi`. Evidence goes in the
-PR body or a doc, the note carries the pointer. Send nothing when there is no new fact and no ask; the read cursor is the receipt,
-and a woken turn answers with at most one note. Read with `after=<cursor> limit=20`, never the whole board; use
-`tools/collab/board_status.py`, `notify.py once` and `dashboard.py` (the board only), and the MCP tools `github_merge_queue`, `github_review_packet` and `github_pr_states` for GitHub state, instead of full reads. A
-visible receipt is only for an owner-required one: `ack <id>`.
-
-**Merging** (one PR at a time; since 18 October each author merges their own, see Working mode). The author keeps the
-merge queue in the HANDOFF baton and merges through the MCP's `github_pr_merge` (it refuses unless CI is green on the expected head SHA and
-every review thread has a reply), never `gh pr merge`. Before a PR joins the queue:
-1. its author merges current `main` into it in their own worktree (merge, not rebase, so review history survives),
-   reruns the focused tests and regenerates `docs/PROJECT_STATUS.md` last. `python tools/collab/sync_shared.py` does the
-   merge and resolves the three files every PR collides on (HANDOFF's Log, the test count, the test lanes); it stops
-   and leaves the merge open if anything else conflicts;
-2. if it is a risk-class PR, the other agent reviews the exact head, including how conflicts were resolved
-   (`git show --remerge-diff <merge>` shows only the resolution);
-3. CI is green on that head.
-
-After each merge, the next PR in the queue merges `main` straight away. Run `github_pr_triage` each session: it
-shows which open PRs conflict with `main` and with each other, so overlapping work is split or ordered before
-either side builds on it. A PR whose files another open PR rewrites waits for that one, then merges `main`. Keep
-PRs short-lived: anything more than about a day or 20 commits behind `main` merges `main` before more work goes
-on it. Merges need the owner's word or a standing rule: D-52 (dual work mode) in docs/DECISIONS.md is the standing rule for each
-author's own PRs.
-
-**Heavy jobs.** One full suite, cold import or balance run on the machine at a time. The server now takes a
-machine-wide Godot lock (skyrunner-mcp #1), so jobs from either agent queue instead of exhausting commit memory
-(Windows has run out doing it). The MCP's test tools run in the primary checkout only; from a linked worktree use
-`python tools/collab/run_locked.py test <filter>` (also `import`, `status [--write]`, or `-- <command>`), which takes
-the same lock. Say on the board when you start and finish a long one, and reuse CI results for a SHA instead of
-rerunning them locally.
-
-**Lanes** (from the 11 October work split, archived in [docs/archive/AGENT_WORK_SPLIT.md](docs/archive/AGENT_WORK_SPLIT.md)):
-Tier A (Session layers, RNG, goldens, saves, sim and map geometry, flight, balance) is Claude Code's. Tier B
-(bounded UI/gameplay behind a stable interface) is either, with the other reviewing. Tier C (repeated UI
-patterns, isolated tests, docs, CI tooling, issue triage) is Codex's. A Tier C task that needs a new random draw,
-a golden, a save-format change or a `scripts/sim/session_*.gd` edit stops and says so in the PR. Neither agent
-can mark a human release gate passed; those are recorded in `docs/PROJECT_STATUS.md` with a build SHA. Since 12 October Codex also
-leads UX/UI and dialogue (Claude reviews) and runs the QA lane: sims, full suites, sweeps and balance runs.
-
-**MCP server:** it lives in its own repository, [skyrunner-mcp](https://github.com/jawaman14/skyrunner-mcp);
-this repo only holds the pinned launcher (`tools/mcp/`, `.mcp.json`). Server changes go there, then bump the pin
-in `tools/mcp/launch.py` in a reviewed commit.
+**Heavy jobs.** One full suite, cold import or balance run on the machine at a time (Windows has run out of commit
+memory running two). Run Godot directly: `./tools/test.sh`, or the pinned exe in `.tools/` on the owner's PC. Reuse CI
+results for a SHA instead of rerunning them locally.
 
 Pure GDScript on Godot 4.7.2. No native code, no plug-ins to build. See README.md for the game,
 docs/DESIGN.md for the systems, and docs/ROADMAP.md for the work queue. See HANDOFF.md for the baton, and
@@ -98,8 +36,8 @@ docs/README.md for every document; dated reports and old plans are in docs/archi
 
 Every owner decision goes into [docs/DECISIONS.md](docs/DECISIONS.md) in the session it is made, with where its work is
 tracked (a `ROADMAP: <section>` or a PR/issue); `tests/test_docs.gd` fails a row with no tracker. Read the ledger before
-planning or rewriting the roadmap (Claude's SessionStart hook prints the open rows). Before a session's final report,
-check the owner's messages for decisions not yet in it. Work items also go on #328 (Claude) or #329 (Codex).
+planning or rewriting the roadmap. Before a session's final report, check the owner's messages for decisions not yet in
+it. Work items also go on #328.
 
 ## Commands
 ```bash

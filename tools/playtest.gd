@@ -10,8 +10,7 @@ extends SceneTree
 ## The result also carries `pacing` (Pacing, DESIGN §55): how often something was finished, the longest dry spell and the
 ## longest wait for a story goal, against the pacing targets, with `missed` naming any target the run fell short of.
 ##
-## Prints one line, `PLAYTEST_JSON {...}`, and writes the same JSON to --out when given. Through the MCP:
-## skyrunner_run_tool(script="playtest.gd", args=[...], queue=true).
+## Prints one line, `PLAYTEST_JSON {...}`, and writes the same JSON to --out when given.
 
 const DT := 1.0 / 30.0
 

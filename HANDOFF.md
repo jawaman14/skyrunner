@@ -1,15 +1,10 @@
-<!-- standalone-mcp -->
-MCP implementation: [jawaman14/skyrunner-mcp](https://github.com/jawaman14/skyrunner-mcp). This game contains only the pinned connection launcher; make server changes in the separate repository.
+# Handoff
 
-# Handoff: Claude and ChatGPT (Codex)
-
-**Mode: simultaneous, Claude leads** ([AGENTS.md](AGENTS.md)). Both AIs work at once on the owner's machine,
-each in its own linked worktree of the one canonical clone, coordinating through the MCP board
-([tools/mcp/COLLABORATION.md](tools/mcp/COLLABORATION.md)). Neither can see the other's chat, a session can end
-without warning, and the board does not leave the machine: keep this file's baton current in every commit. The
-working rules are `AGENTS.md` ("Working mode: dual work", D-52) and the lanes in ROADMAP "Working structure". The owner's
-earlier [work split](docs/archive/AGENT_WORK_SPLIT.md) and [allocation tracker](docs/archive/AI_WORK_ALLOCATION.md) are
-history: the Claude-led workflow they describe is superseded.
+**Mode: Claude alone** (D-98, [AGENTS.md](AGENTS.md)). One agent plans, builds, tests, reviews and merges; the owner
+keeps the human gates. A session can end without warning, so keep this file's baton current in every commit. The
+Claude and Codex board, the skyrunner MCP and the dual-work rules were retired on 5 December 2026 (D-115); the owner's
+earlier [work split](docs/archive/AGENT_WORK_SPLIT.md), [allocation tracker](docs/archive/AI_WORK_ALLOCATION.md) and
+[pipeline](docs/archive/PIPELINE.md) are history.
 
 `AGENTS.md` (conventions, commands, layout, lanes) is the rules file for both AIs; `CLAUDE.md` imports it. Code facts live
 in the code and `docs/DESIGN.md`; release evidence in `docs/PROJECT_STATUS.md`; the queue in
@@ -56,8 +51,8 @@ write it down. Nothing else is needed after a cut-off: the baton says where work
 |---|---|
 | **Holder** | Claude, the only agent: the owner removed Codex from the process (12 November, D-98). Claude merges its own PRs, risk class included, under D-91 (CI green on the head, every finding fixed and answered, its own diff read), and holds every lane. |
 | **Task** | The Unity port (D-111, owner 29 November), in the owner's order (D-112): the C# base first, then the phase 1 graphics slice on the owner's PC. The C# side lives in its own repository (D-113), `jawaman14/skyrunner-unity` (public; locally `Documentsskyrunner-unity`), with this repository as its pinned `godot/` submodule. Done there: `sim/` (a `dotnet test` CI lane), `PyRandom`, `NpRandom`, the scalar Godot semantics (`Gd`), the float32 vectors, `RandomNumberGenerator`, and A2 (sort, `Dictionary`, `Rect2`, `Vector2i`, JSON). Done here: the engine-printed `tests/fixtures/gd_semantics.json`, its exporter and test, A1 (#574). The slice queue is skyrunner-unity's `ROADMAP.md`; A3 (`Py`, `PyMath`, `BigNat`) is merged here; A4 is next. The mechanics tree is on hold for the port; the Godot sim freezes for new mechanics once phase 3 starts. |
-| **Branches / PRs** | A3 is merged here (#575, e9198123); its C# twin is skyrunner-unity#4, pinned to that merge. `ci-no-pull-request-target` (#576, D-114): the Auto-merge workflow without its `pull_request_target` trigger, which GitHub now refuses on public repositories by default (the startup failure blocked `github_pr_merge`). Check open PRs before starting a slice. |
-| **Next step** | A4/A5: the trace exporter here and its reader in skyrunner-unity. Found by A3's rows, left as they are (the port copies them): `PyMath.repr` spells round numbers as `1e+01`, `1e+02`, `1e+14` where Python writes `10.0`, `100.0`, `100000000000000.0` (it reaches `Py.json` and the balance report); `PyMath.hypot` of subnormals is NaN; `frexp` never returns for finite values of 2^1023 and above. The skyrunner MCP finds no Godot on this PC (`SKYRUNNER_GODOT`); whether it is still needed is D-114's open question. On the owner's PC once they have signed in to Unity Hub: the Unity 6 LTS editor and the URP project (B0, B1). The owner's calls: UNITY_PORT.md section 11's defaults, and the phase 1 gate. |
+| **Branches / PRs** | A3 is merged in both repositories (#575 here, skyrunner-unity#4). #576 removed the Auto-merge `pull_request_target` trigger (D-114). `retire-mcp` (#577, D-115): the skyrunner MCP, the board tooling, the MCP CI jobs and the Auto-merge workflow go; AGENTS.md's merge rule is now `gh pr merge --match-head-commit` on a green head. Check open PRs before starting a slice. |
+| **Next step** | A4/A5: the trace exporter here and its reader in skyrunner-unity. Found by A3's rows, left as they are (the port copies them): `PyMath.repr` spells round numbers as `1e+01`, `1e+02`, `1e+14` where Python writes `10.0`, `100.0`, `100000000000000.0` (it reaches `Py.json` and the balance report); `PyMath.hypot` of subnormals is NaN; `frexp` never returns for finite values of 2^1023 and above. On the owner's PC once they have signed in to Unity Hub: the Unity 6 LTS editor and the URP project (B0, B1). The owner's calls: UNITY_PORT.md section 11's defaults, and the phase 1 gate. |
 | **Codex task** | None: Codex is removed from the process (D-98). |
 | **Watch out** | The Codex review bot may still post on PRs until its GitHub connector is removed (it fails on usage limits); answer every thread before merging (`ci_then_merge` refuses an unanswered one). Breakaway holds `Session.save()` while a window is open. |
 
@@ -77,20 +72,17 @@ TTS follow-up (14 Oct): after the owner reported that the game was still invisib
 
 ## Taking over (checklist for the incoming AI)
 
-1. Read the MCP collaboration board, verify your checkout, then `git fetch origin`, `git status` and
-   `git log --oneline -8`. Use your own linked worktree of the canonical clone (AGENTS.md); never check out a
-   branch under another active agent.
+1. Verify your checkout, then `git fetch origin`, `git status` and `git log --oneline -8`.
    - If the branch has commits **newer than the baton's last checkpoint**, the previous AI was cut off after
      committing: read those commits (messages and diff) before anything else.
    - If the branch or PR is merged or closed, start the next step on a new branch off `main`.
    - Uncommitted work from a cloud session is gone. On the owner's machine, check `git status` and
      `git stash list` for leftovers; inspect them, don't discard them.
-2. Check the PR's CI (the GitHub UI, `gh pr checks`, or `github_ci_status` from `tools/mcp/`).
+2. Check the PR's CI (the GitHub UI or `gh pr checks`).
 3. **Re-verify, don't trust:** run the focused tests for the area you are about to touch
    (`./tools/test.sh <filter>`). A baton describes what was true then.
 4. Read **Owner decisions** and **Open questions**.
-5. Claim the task's explicit paths on the shared board before editing. Update the baton on your own branch
-   with your task and preserve other agents' active tasks in notes; continue from your assigned next step.
+5. Update the baton on your own branch with your task and continue from its next step.
 
 ## Working rules (both AIs)
 
@@ -104,9 +96,8 @@ TTS follow-up (14 Oct): after the owner reported that the game was still invisib
   3. New scripts: commit their `.gd.uid` files (run `--import` first).
   4. If you replayed or merged someone else's work, `git diff origin/main --stat` and look for **deletions** you didn't
      intend (the `d91975f` failure).
-  5. **Before merging a PR, read its review comments** (and your notification queue). Codex's automated review lands
-     about two minutes after CI goes green, and #295 was merged with three valid findings unread (all fixed in #297).
-     `github_pr_merge` now refuses while a review thread has no reply.
+  5. **Before merging a PR, read its review comments.** #295 was merged with three valid findings unread (all fixed in
+     #297). Merge with `gh pr merge <n> --squash --match-head-commit <sha>` on the head whose CI you checked.
 - **Say what is broken.** If a checkpoint leaves tests failing (mid-refactor), the baton says which ones and why.
 - **One task = one branch off `main` = one draft PR into `main`.**
   - Stack on an unmerged branch only when the code really depends on it, and say so in the PR.
