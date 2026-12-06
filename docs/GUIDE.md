@@ -18,7 +18,7 @@ Contents
 
 ## 1. The game in one page
 
-It is the Caribbean coast, 1979 to 1989. You fly a small aircraft. The work is honest at first (passengers, cargo, mail
+It is a Caribbean island, 1979 to 1989. You fly a small aircraft. The work is honest at first (passengers, cargo, mail
 between bush strips), then it is not: **hot jobs** pay several times more and put the police on you.
 
 Two sides play against each other, and any seat nobody takes is played by the AI:

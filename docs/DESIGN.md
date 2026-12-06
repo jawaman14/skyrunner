@@ -250,7 +250,7 @@ than the full response, which is how the side with less information stays viable
 
 ## 6. Storyline (the Costa Brava flying tutorial)
 
-**Decision (2026-10-03):** the campaign is four chapters, a tutorial that teaches one system at a time. The long game is the Costa Brava story (`Story.CHAPTERS`, DESIGN 25 and the later story sections). The former chapters 5 to 8 (The Balloon, Blue Water, The Leak, Last Run / Flip) are cut; the paragraphs below about them are the original pitch and are not planned.
+**Decision (2026-10-03):** the flying lessons (`campaign.gd`) are four chapters, a tutorial that teaches one system at a time. The long game is the Costa Brava story (`Story.CHAPTERS`, DESIGN 25 and the later story sections). The former chapters 5 to 8 (The Balloon, Blue Water, The Leak, Last Run / Flip) are cut; the paragraphs below about them are the original pitch and are not planned.
 
 **Setting (updated 2026-10-07).** Costa Brava, the game's fictional coastal region,
 1979–1982 for these four flying lessons. The twelve-chapter Costa Brava story remains

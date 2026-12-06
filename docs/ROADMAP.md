@@ -123,7 +123,7 @@ Order (D-75): land the queue above and finish heat step 1, then:
 
 Paused by D-75 until the gate: the presentation layers, heat steps 2-3 and the rival depot raid (the map redesign was resumed by D-86 on 30 October). Every PR keeps
 the sockets lane green (D-71). The owner answered O-1 to O-5 on 19 October (D-81 to D-85): every city fully explorable,
-the next in line takes over when the boss dies or is jailed, the sandbox carries on after any ending, the Morettis are the
+the next in line takes over when the boss dies (D-101 later ruled out jail), the sandbox carries on after any ending, the Morettis are the
 third organisation, and the acceleration caps are as specified.
 
 ## Next: presentation layers (owner's pick)

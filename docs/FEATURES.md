@@ -159,7 +159,7 @@ The README has the short version; [DESIGN.md](DESIGN.md) has how each system wor
 | Ground war | Roadside truck firefights | Built |  | #384 · #387 |
 | Ground war | Full NPC truck and squad migration to physical agents | Half done | Listed as needing further evidence | PROJECT_STATUS |
 | Ground war | New combat mechanics | Deferred |  |  |
-| Turf | Map-scoped districts (ten in Costa Brava) rolled into markets | Built | Territories.ENABLED | #378 |
+| Turf | Map-scoped districts (thirteen in Costa Brava) rolled into markets | Built | Territories.ENABLED | #378 |
 | Turf | Visible territory map | In PR | Districts tinted by holder on the desks' map and the chart | #494 |
 | Turf | District-control balance calibration | Planned |  |  |
 | Turf | Rackets: tribute and prisoners | Built | DESIGN §27 |  |
@@ -236,10 +236,8 @@ The README has the short version; [DESIGN.md](DESIGN.md) has how each system wor
 | Takeover and boss layer | Half the empire survives the takeover | Built | The least-known half of the stashes, half the crew, the parked trucks, a quarter of the street cash; the pilot's safe untouched; stream seed + 199 (DESIGN §80) | D-35 |
 | Takeover and boss layer | Boss layer: organise; delivering optional, direct play stays first-class | Planned |  | D-58 · D-79 |
 | Takeover and boss layer | Delegating a flight costs money | Built | DESIGN §69 | D-10 |
-| Takeover and boss layer | Succession: next in line takes over when the boss dies or is jailed | Planned |  | D-82 |
 | Campaign pivot (Phase 3) | Story v6: Blotter, The House, arena become optional ventures | Planned |  | D-77 |
-| Campaign pivot (Phase 3) | Goals counted by org (direct or delegated) | Planned | Needs F-5 |  |
-| Campaign pivot (Phase 3) | Ending choice, then an alternate-history sandbox after 1989 | Planned |  | D-70 · D-83 |
+| Campaign pivot (Phase 3) | Goals counted by org (direct or delegated) | Built | `Story.ours` (DESIGN 80, 13 November) |  |
 | Campaign pivot (Phase 3) | New chapters beyond twelve | Deferred |  |  |
 
 ### Empire simulation (the pivot)
