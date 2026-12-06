@@ -1,5 +1,11 @@
 # Porting Skyrunner to Unity: the plan
 
+> **Superseded in part by D-116 (owner, 6 December 2026).** The Unity version is now a focused empire game in the
+> style of Mount & Blade's strategy map, written fresh in C# from this game's design, numbers and map data, not a
+> bit-for-bit port. Sections 5 (determinism by transliteration), 8 (phases 2, 3 and 6) and 9's feature freeze no longer
+> apply; the graphics reasoning (section 7) and the architecture's split (sim in plain .NET, Unity as a client) still do.
+> The current plan is skyrunner-unity's `DESIGN.md` and `ROADMAP.md`.
+
 Owner, 29 November 2026 (D-111): "start the unity port but first think about and plan what you can leverage in graphics
 mechanics and other things make a porting plan indepth". The reason given: graphics the Godot beta's look can't reach.
 This is the plan; nothing below is built yet. It supersedes D-39 (18 October: stay on Godot) and builds on the 12 October
