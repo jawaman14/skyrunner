@@ -1,6 +1,6 @@
 # Skyrunner
 
-**Bush flying, smuggling and the long arm of the law, on a fictional Caribbean coast, 1979-89.**
+**Bush flying, smuggling and the long arm of the law, on a fictional Caribbean island, 1979-89.**
 
 You start as a hired pilot flying other people's cargo, with a fuel bill and a lot to learn. You can end up as the
 organisation the coast answers to: the crews, the stash houses, the street war, the lawyers, the Family and the
