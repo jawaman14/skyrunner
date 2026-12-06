@@ -419,6 +419,13 @@ presentation is rebuilt in Unity's URP; a graphics slice with an owner gate come
   `Vector2i` and JSON both ways. Next: their C# helpers (A2, there), `Py`/`PyMath`/`BigNat`, the Godot trace exporter
   (here), and the Unity project at the pinned LTS on the owner's PC (.NET SDK and Unity Hub installed there).
 - **While it runs:** the Godot sim takes no new mechanics once phase 3 starts, and Godot gets no more graphics work.
+- **D-116 (owner, 6 December): a focused empire game, not a 1:1 port.** The Unity version moves away from the flight
+  sim to the empire sim, as a Mount & Blade-style strategy map: the player's crew is a party on the island map, places
+  open menus, rival and police parties roam, encounters are auto-resolved battles, districts are the fiefs. The flight
+  model, walking, driving and first-person gunplay are cut from its first version. The bit-for-bit transliteration (the
+  trace harness, phases 2, 3 and 6) is retired: skyrunner-unity writes a fresh C# empire sim that reuses this game's
+  design, numbers and map data, and keeps it seeded and deterministic. Its `DESIGN.md` says what is kept, transformed
+  and cut; its `ROADMAP.md` is the queue. This Godot game stays the playable reference.
 
 ## Human release gates and owner decisions (#326)
 
